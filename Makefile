@@ -15,9 +15,9 @@ BLEND2D_BUILD := $(BUILD_DEPS_DIR)/build
 BLEND2D_LIB := $(BLEND2D_BUILD)/libblend2d.a
 
 CXX ?= g++
-CPPFLAGS := -shared -fPIC -fvisibility=hidden -std=c++20 -Wall -Wextra -DBL_STATIC -fsanitize=address -fno-omit-frame-pointer
+CPPFLAGS := -shared -fPIC -fvisibility=hidden -std=c++20 -Wall -Wextra -DBL_STATIC
 CPPFLAGS += -I$(ERTS_INCLUDE_DIR) -I$(BLEND2D_DIR)
-LDFLAGS := $(BLEND2D_LIB) -lpthread -fsanitize=address
+LDFLAGS := $(BLEND2D_LIB) -lpthread 
 
 ifdef DEBUG
   CPPFLAGS += -g

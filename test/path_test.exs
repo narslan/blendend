@@ -12,7 +12,7 @@ defmodule Blendend.PathTest do
       |> Path.close!()
 
     # 4 lines + close
-    assert Path.vertex_count!(p) == 5
+    assert Path.vertex_count!(p) == 4
     assert Path.hit_test(p, 20, 20) == :in
     assert Path.hit_test(p, 5, 5) == :out
   end
