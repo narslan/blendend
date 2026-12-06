@@ -48,7 +48,8 @@ defmodule Blendend.MixProject do
 
   defp package do
     [
-      files: ~w(lib c_src priv/fonts docs/images notebooks Makefile mix.exs README.md LICENSE),
+      files:
+        ~w(lib c_src priv/fonts docs/images notebooks Makefile mix.exs checksum.exs README.md LICENSE),
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/narslan/blendend"}
     ]
