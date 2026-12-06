@@ -11,7 +11,7 @@ defmodule Blendend.MixProject do
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:elixir_make] ++ Mix.compilers(),
-      make_precompiler: if(Code.ensure_loaded?(CCPrecompiler), do: {:nif, CCPrecompiler}),
+      make_precompiler: {:nif, CCPrecompiler},
       make_precompiler_url: "https://github.com{@version}/@{artefact_filename}",
       make_precompiler_filename: "blendend",
       make_force_build: System.get_env("BLENDEND_BUILD") in ["1", "true"],
