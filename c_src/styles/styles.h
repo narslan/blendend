@@ -5,6 +5,7 @@
 #include <blend2d/blend2d.h>
 #include <string>
 #include <unordered_map>
+
 struct Color {
 	BLRgba32 value;
 
