@@ -54,11 +54,11 @@ struct Style {
 
 	Style() noexcept
 	{
-		stroke_opts.width = 1.0;
-		stroke_opts.miter_limit = 4.0;
-		stroke_opts.start_cap = BL_STROKE_CAP_BUTT;
-		stroke_opts.end_cap = BL_STROKE_CAP_BUTT;
-		stroke_opts.join = BL_STROKE_JOIN_MITER_CLIP;
+		stroke_opts.set_width(1.0f);
+		stroke_opts.set_miter_limit(4.0f);
+		stroke_opts.set_start_cap(BL_STROKE_CAP_BUTT);
+		stroke_opts.set_end_cap(BL_STROKE_CAP_BUTT);
+		stroke_opts.set_join(BL_STROKE_JOIN_MITER_CLIP);
 	}
 
 	bool has_fill() const noexcept

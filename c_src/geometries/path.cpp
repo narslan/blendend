@@ -3,16 +3,61 @@
 #include "../nif/nif_resource.h"
 #include "../nif/nif_util.h"
 #include "../styles/styles.h"
+#include "blend2d/core/path.h"
 #include "matrix2d.h"
 
+#include <array>
 #include <blend2d/blend2d.h>
 #include <cmath>
 #include <cstring>
+#include <string_view>
 #include <vector>
 
-// -----------------------------------------------------------------------------
-// 2) path_new/0  → {:ok, path_resource}
-// -----------------------------------------------------------------------------
+template <typename Enum, size_t N>
+static bool parse_atom_enum(ErlNifEnv* env,
+                            ERL_NIF_TERM term,
+                            const std::array<std::pair<std::string_view, Enum>, N>& table,
+                            Enum* out)
+{
+	char buf[32];
+	if(!enif_get_atom(env, term, buf, sizeof(buf), ERL_NIF_UTF8))
+		return false;
+
+	std::string_view key(buf);
+	for(const auto& [name, val] : table) {
+		if(name == key) {
+			*out = val;
+			return true;
+		}
+	}
+	return false;
+}
+// Reads a double (or int64) from Erlang and converts to float
+static bool get_float(ErlNifEnv* env, ERL_NIF_TERM term, float* out)
+{
+	double d;
+	if(enif_get_double(env, term, &d)) {
+		*out = static_cast<float>(d);
+		return true;
+	}
+	ErlNifSInt64 i;
+	if(enif_get_int64(env, term, &i)) {
+		*out = static_cast<float>(i);
+		return true;
+	}
+	return false;
+}
+
+// Parses a value using `parser` and calls `setter(val)` only if parsing succeeds
+template <typename T, typename Parser, typename Setter>
+static bool set_opt(ErlNifEnv* env, ERL_NIF_TERM term, Parser parser, Setter setter)
+{
+	T val;
+	if(!parser(env, term, &val))
+		return false;
+	setter(val);
+	return true;
+}
 
 ERL_NIF_TERM
 path_new(ErlNifEnv* env, int argc, [[maybe_unused]] const ERL_NIF_TERM argv[])
@@ -39,7 +84,7 @@ bool cmd_from_term(ErlNifEnv* env, ERL_NIF_TERM term, uint32_t* out)
 		return true;
 	}
 	if(std::strcmp(atom, "line_to") == 0) {
-		*out = BL_PATH_CMD_ON;
+		*out = BL_PATH_CMD_LINE;
 		return true;
 	}
 	if(std::strcmp(atom, "quad_to") == 0) {
@@ -54,16 +99,8 @@ bool cmd_from_term(ErlNifEnv* env, ERL_NIF_TERM term, uint32_t* out)
 		*out = BL_PATH_CMD_CONIC;
 		return true;
 	}
-	if(std::strcmp(atom, "weight") == 0) {
-		*out = BL_PATH_CMD_WEIGHT;
-		return true;
-	}
 	if(std::strcmp(atom, "close") == 0) {
 		*out = BL_PATH_CMD_CLOSE;
-		return true;
-	}
-	if(std::strcmp(atom, "preserve") == 0) {
-		*out = BL_PATH_CMD_PRESERVE;
 		return true;
 	}
 
@@ -155,79 +192,49 @@ static bool parse_bl_range(ErlNifEnv* env, ERL_NIF_TERM term, BLRange* out)
 static BLStrokeOptions default_stroke_opts()
 {
 	BLStrokeOptions opts;
-	bl_stroke_options_init(&opts);
-	opts.width = 1.0;
-	opts.miter_limit = 4.0;
-	opts.start_cap = BL_STROKE_CAP_BUTT;
-	opts.end_cap = BL_STROKE_CAP_BUTT;
-	opts.join = BL_STROKE_JOIN_MITER_CLIP;
-	opts.transform_order = BL_STROKE_TRANSFORM_ORDER_AFTER;
-	opts.dash_offset = 0.0;
+	//bl_stroke_options_init(&opts);
+	opts.set_width(1.0f);
+	opts.set_miter_limit(4.0);
+	opts.set_start_cap(BL_STROKE_CAP_BUTT);
+	opts.set_end_cap(BL_STROKE_CAP_BUTT);
+	opts.set_join(BL_STROKE_JOIN_MITER_CLIP);
+	opts.set_transform_order(BL_STROKE_TRANSFORM_ORDER_AFTER);
+	opts.set_dash_offset(0.0f);
 	return opts;
 }
 
-static bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, uint8_t* out)
+static bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
 {
-	char cap[32];
-	if(!enif_get_atom(env, term, cap, sizeof(cap), ERL_NIF_UTF8))
-		return false;
-
-	if(!std::strcmp(cap, "butt"))
-		*out = BL_STROKE_CAP_BUTT;
-	else if(!std::strcmp(cap, "round"))
-		*out = BL_STROKE_CAP_ROUND;
-	else if(!std::strcmp(cap, "square"))
-		*out = BL_STROKE_CAP_SQUARE;
-	else if(!std::strcmp(cap, "round_rev"))
-		*out = BL_STROKE_CAP_ROUND_REV;
-	else if(!std::strcmp(cap, "triangle"))
-		*out = BL_STROKE_CAP_TRIANGLE;
-	else if(!std::strcmp(cap, "triangle_rev"))
-		*out = BL_STROKE_CAP_TRIANGLE_REV;
-	else
-		return false;
-
-	return true;
+	static constexpr std::array<std::pair<std::string_view, BLStrokeCap>, 6> kCaps = {{
+	    {"butt", BL_STROKE_CAP_BUTT},
+	    {"round", BL_STROKE_CAP_ROUND},
+	    {"square", BL_STROKE_CAP_SQUARE},
+	    {"round_rev", BL_STROKE_CAP_ROUND_REV},
+	    {"triangle", BL_STROKE_CAP_TRIANGLE},
+	    {"triangle_rev", BL_STROKE_CAP_TRIANGLE_REV},
+	}};
+	return parse_atom_enum(env, term, kCaps, out);
 }
 
-static bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, uint8_t* out)
+static bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeJoin* out)
 {
-	char join[32];
-	if(!enif_get_atom(env, term, join, sizeof(join), ERL_NIF_UTF8))
-		return false;
-
-	if(!std::strcmp(join, "miter_clip"))
-		*out = BL_STROKE_JOIN_MITER_CLIP;
-	else if(!std::strcmp(join, "miter_bevel"))
-		*out = BL_STROKE_JOIN_MITER_BEVEL;
-	else if(!std::strcmp(join, "miter_round"))
-		*out = BL_STROKE_JOIN_MITER_ROUND;
-	else if(!std::strcmp(join, "bevel"))
-		*out = BL_STROKE_JOIN_BEVEL;
-	else if(!std::strcmp(join, "round"))
-		*out = BL_STROKE_JOIN_ROUND;
-	else
-		return false;
-
-	return true;
+	static constexpr std::array<std::pair<std::string_view, BLStrokeJoin>, 5> kJoins = {{
+	    {"miter_clip", BL_STROKE_JOIN_MITER_CLIP},
+	    {"miter_bevel", BL_STROKE_JOIN_MITER_BEVEL},
+	    {"miter_round", BL_STROKE_JOIN_MITER_ROUND},
+	    {"bevel", BL_STROKE_JOIN_BEVEL},
+	    {"round", BL_STROKE_JOIN_ROUND},
+	}};
+	return parse_atom_enum(env, term, kJoins, out);
 }
 
-static bool parse_transform_order(ErlNifEnv* env, ERL_NIF_TERM term, uint8_t* out)
+static bool parse_transform_order(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeTransformOrder* out)
 {
-	char atom[32];
-	if(!enif_get_atom(env, term, atom, sizeof(atom), ERL_NIF_UTF8))
-		return false;
-
-	if(!std::strcmp(atom, "after")) {
-		*out = BL_STROKE_TRANSFORM_ORDER_AFTER;
-		return true;
-	}
-	if(!std::strcmp(atom, "before")) {
-		*out = BL_STROKE_TRANSFORM_ORDER_BEFORE;
-		return true;
-	}
-
-	return false;
+	static constexpr std::array<std::pair<std::string_view, BLStrokeTransformOrder>, 2> kOrders = {{
+	    {"after", BL_STROKE_TRANSFORM_ORDER_AFTER},
+	    {"before", BL_STROKE_TRANSFORM_ORDER_BEFORE},
+	}};
+	return parse_atom_enum(env, term, kOrders, out);
 }
 
 static bool parse_stroke_options(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeOptions* out)
@@ -265,22 +272,35 @@ static bool parse_stroke_options(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeOpti
 		}
 
 		if(std::strcmp(key, "width") == 0) {
-			ok = enif_get_double(env, tup[1], &opts.width) && ok;
+			ok = set_opt<float>(env, tup[1], get_float, [&](float v) { opts.set_width(v); }) && ok;
 		}
 		else if(std::strcmp(key, "miter_limit") == 0) {
-			ok = enif_get_double(env, tup[1], &opts.miter_limit) && ok;
+			ok =
+			    set_opt<float>(env, tup[1], get_float, [&](float v) { opts.set_miter_limit(v); }) &&
+			    ok;
 		}
 		else if(std::strcmp(key, "start_cap") == 0) {
-			ok = parse_cap(env, tup[1], &opts.start_cap) && ok;
+			ok = set_opt<BLStrokeCap>(
+			         env, tup[1], parse_cap, [&](BLStrokeCap v) { opts.set_start_cap(v); }) &&
+			     ok;
 		}
 		else if(std::strcmp(key, "end_cap") == 0) {
-			ok = parse_cap(env, tup[1], &opts.end_cap) && ok;
+			ok = set_opt<BLStrokeCap>(
+			         env, tup[1], parse_cap, [&](BLStrokeCap v) { opts.set_end_cap(v); }) &&
+			     ok;
 		}
 		else if(std::strcmp(key, "join") == 0) {
-			ok = parse_join(env, tup[1], &opts.join) && ok;
+			ok = set_opt<BLStrokeJoin>(
+			         env, tup[1], parse_join, [&](BLStrokeJoin v) { opts.set_join(v); }) &&
+			     ok;
 		}
 		else if(std::strcmp(key, "transform_order") == 0) {
-			ok = parse_transform_order(env, tup[1], &opts.transform_order) && ok;
+			ok = set_opt<BLStrokeTransformOrder>(
+			         env,
+			         tup[1],
+			         parse_transform_order,
+			         [&](BLStrokeTransformOrder v) { opts.set_transform_order(v); }) &&
+			     ok;
 		}
 		else {
 			// Unknown key
