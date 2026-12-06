@@ -319,7 +319,7 @@ static BLApproximationOptions default_approx_opts()
 	return bl_default_approximation_options;
 }
 
-static bool
+/*static bool
 parse_approximation_options(ErlNifEnv* env, ERL_NIF_TERM term, BLApproximationOptions* out)
 {
 	if(enif_is_atom(env, term)) {
@@ -401,7 +401,7 @@ parse_approximation_options(ErlNifEnv* env, ERL_NIF_TERM term, BLApproximationOp
 	if(ok)
 		*out = opts;
 	return ok;
-}
+}*/
 
 struct GeometryExtras {
 	const Matrix2D* matrix;
@@ -1663,15 +1663,11 @@ ERL_NIF_TERM path_transform(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	return enif_make_atom(env, "ok");
 }
 
-// path_add_stroked_path(dst, src, stroke_opts, approx_opts)
-// path_add_stroked_path(dst, src, range, stroke_opts, approx_opts)
+// path_add_stroked_path(dst, src, stroke_opts)
 ERL_NIF_TERM path_add_stroked_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	if(argc < 3 || argc > 5)
+	if(argc > 3)
 		return enif_make_badarg(env);
-
-	bool has_range = argc == 5;
-	int opts_idx = has_range ? 3 : 2;
 
 	auto dst = NifResource<Path>::get(env, argv[0]);
 	auto src = NifResource<Path>::get(env, argv[1]);
@@ -1682,31 +1678,21 @@ ERL_NIF_TERM path_add_stroked_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM 
 	BLStrokeOptions stroke_opts = default_stroke_opts();
 	BLApproximationOptions approx_opts = default_approx_opts();
 
-	if(argc >= 3) {
-		if(!parse_stroke_options(env, argv[opts_idx], &stroke_opts)) {
+	if(argc == 3) {
+		if(!parse_stroke_options(env, argv[2], &stroke_opts)) {
 			return make_result_error(env, "add_stroked_path_invalid_stroke_opts");
 		}
 	}
 
-	if(argc == opts_idx + 2) {
+	/*if(argc == opts_idx + 2) {
 		if(!parse_approximation_options(env, argv[opts_idx + 1], &approx_opts)) {
 			return make_result_error(env, "add_stroked_path_invalid_approx_opts");
 		}
-	}
+	}*/
 
 	BLResult r;
 
-	if(has_range) {
-		BLRange range;
-		if(!parse_bl_range(env, argv[2], &range)) {
-			return make_result_error(env, "add_stroked_path_invalid_range");
-		}
-
-		r = dst->value.add_stroked_path(src->value, range, stroke_opts, approx_opts);
-	}
-	else {
-		r = dst->value.add_stroked_path(src->value, stroke_opts, approx_opts);
-	}
+	r = dst->value.add_stroked_path(src->value, stroke_opts, approx_opts);
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "add_stroked_path_failed");

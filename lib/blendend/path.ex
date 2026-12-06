@@ -542,12 +542,6 @@ defmodule Blendend.Path do
     * `:join` – `:miter_clip | :miter_bevel | :miter_round | :bevel | :round`
     * `:transform_order` – `:after | :before` (default `:after`)
 
-  `approx_opts` (keyword list) maps to `BLApproximationOptions`:
-
-    * `:flatten_tolerance`, `:simplify_tolerance`, `:offset_parameter`
-    * `:flatten_mode` – `:default | :recursive`
-    * `:offset_mode` – `:default | :iterative`
-
   ## Examples
 
       iex> alias Blendend.Path
@@ -559,24 +553,9 @@ defmodule Blendend.Path do
 
   On success, returns `:ok`. On failure, returns `{:error, reason}`.
   """
-  @spec add_stroked_path(t(), t(), keyword(), keyword()) :: :ok | {:error, term()}
-  def add_stroked_path(dst, src, stroke_opts \\ [], approx_opts \\ []) do
-    Native.path_add_stroked_path(dst, src, stroke_opts, approx_opts)
-  end
-
-  @doc """
-  Same as `add_stroked_path/4`, but limits stroking to a vertex `range`
-  (tuple `{start, stop}` or `Range`, stop exclusive).
-  """
-  @spec add_stroked_path(
-          t(),
-          t(),
-          Range.t() | {non_neg_integer(), non_neg_integer()},
-          keyword(),
-          keyword()
-        ) :: :ok | {:error, term()}
-  def add_stroked_path(dst, src, range, stroke_opts, approx_opts) do
-    Native.path_add_stroked_path(dst, src, range, stroke_opts, approx_opts)
+  @spec add_stroked_path(t(), t(), keyword()) :: :ok | {:error, term()}
+  def add_stroked_path(dst, src, stroke_opts \\ []) do
+    Native.path_add_stroked_path(dst, src, stroke_opts)
   end
 
   @doc """
@@ -584,24 +563,7 @@ defmodule Blendend.Path do
   """
   @spec add_stroked_path!(t(), t(), keyword(), keyword()) :: t()
   def add_stroked_path!(dst, src, stroke_opts \\ [], approx_opts \\ []) do
-    case add_stroked_path(dst, src, stroke_opts, approx_opts) do
-      :ok -> dst
-      {:error, reason} -> raise Error.new(:path_add_stroked_path, reason)
-    end
-  end
-
-  @doc """
-  Same as `add_stroked_path/5`, but returns the path directly.
-  """
-  @spec add_stroked_path!(
-          t(),
-          t(),
-          Range.t() | {non_neg_integer(), non_neg_integer()},
-          keyword(),
-          keyword()
-        ) :: t()
-  def add_stroked_path!(dst, src, range, stroke_opts, approx_opts) do
-    case add_stroked_path(dst, src, range, stroke_opts, approx_opts) do
+    case add_stroked_path(dst, src, stroke_opts) do
       :ok -> dst
       {:error, reason} -> raise Error.new(:path_add_stroked_path, reason)
     end
