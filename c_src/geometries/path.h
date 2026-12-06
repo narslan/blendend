@@ -2,10 +2,10 @@
 #include <blend2d/blend2d.h>
 
 struct Path {
-  BLPath value;
+	BLPath value;
 
-  void destroy()
-  {
-    value.reset();
-  }
+	void destroy()
+	{
+		value.reset();
+	}
 };

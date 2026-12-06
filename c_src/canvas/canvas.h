@@ -5,13 +5,13 @@
 #include <string>
 
 struct Canvas {
-  BLImage img;
-  BLContext ctx;
+	BLImage img;
+	BLContext ctx;
 
-  void destroy()
-  {
-    ctx.end();
-    ctx.reset();
-    img.reset();
-  }
+	void destroy()
+	{
+		ctx.end();
+		ctx.reset();
+		img.reset();
+	}
 };

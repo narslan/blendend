@@ -2,10 +2,10 @@
 #include <blend2d/blend2d.h>
 
 struct GlyphBuffer {
-  BLGlyphBuffer value;
+	BLGlyphBuffer value;
 
-  void destroy() noexcept
-  {
-    value.reset();
-  }
+	void destroy() noexcept
+	{
+		value.reset();
+	}
 };

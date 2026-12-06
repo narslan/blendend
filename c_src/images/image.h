@@ -3,11 +3,10 @@
 #include <cstdint>
 
 struct Image {
-  BLImage value;
+	BLImage value;
 
-  void destroy()
-  {
-    value.reset();
-  }
+	void destroy()
+	{
+		value.reset();
+	}
 };
-
