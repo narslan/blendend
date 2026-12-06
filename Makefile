@@ -2,13 +2,13 @@ PRIV_DIR := $(MIX_APP_PATH)/priv
 NIF_PATH := $(PRIV_DIR)/blendend.so
 C_SRC := $(shell pwd)/c_src
 SOURCES := $(wildcard $(C_SRC)/*.cpp $(C_SRC)/*/*.cpp)
+JOBS ?= 2
 
 BLEND2D_REPO := https://github.com/blend2d/blend2d.git
 BLEND2D_REV  := 58ca9460b4138af6e793184682e9324e0a8053b2
 ASMJIT_REPO  := https://github.com/asmjit/asmjit.git
 ASMJIT_REV   := c5e044a02494a0f01c2399940b7cd50e59880d67
 
-# Allow local override during dev (e.g. BLEND2D_DIR=../blend2d mix compile)
 BUILD_DEPS_DIR := $(MIX_APP_PATH)/_blend2d_build
 BLEND2D_DIR ?= $(BUILD_DEPS_DIR)/blend2d
 BLEND2D_BUILD := $(BUILD_DEPS_DIR)/build
@@ -51,7 +51,7 @@ $(BLEND2D_LIB): $(BLEND2D_DIR)/CMakeLists.txt
 		-DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE) \
 		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
 		-DBLEND2D_STATIC=ON
-	cmake --build $(BLEND2D_BUILD) --config $(CMAKE_BUILD_TYPE) -j
+	cmake --build $(BLEND2D_BUILD) --config $(CMAKE_BUILD_TYPE) -j$(JOBS)
 
 # 3. Compile NIF and statically link libblend2d.a
 $(NIF_PATH): $(BLEND2D_LIB) $(SOURCES)
