@@ -19,20 +19,9 @@ The project is still evolving.
 
 ## Requirements
 
-- The latest Blend2D built and installed on your system.
-- A C++ toolchain (a C++ compiler + cmake).
+## Requirements
 
-Quick build of Blend2D (tested only on Linux):
-```sh
-git clone https://github.com/blend2d/blend2d
-cd blend2d
-git clone https://github.com/asmjit/asmjit 3rdparty/asmjit
-mkdir build && cd build
-cmake ..
-make -j$(nproc)
-sudo make install
-```
-
+Precompiled NIF binaries are provided for common Linux and macOS targets.
 
 ## Install in your project
 
@@ -47,7 +36,6 @@ end
 Then:
 ```sh
 mix deps.get
-mix compile
 ```
 
 ## Quick start
