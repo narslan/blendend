@@ -4,7 +4,7 @@ defmodule Blendend.MixProject do
   def project do
     [
       app: :blendend,
-      version: "0.3.4",
+      version: "0.4.0-dev",
       elixir: "~> 1.19",
       description: "Blend2D bindings for Elixir",
       source_url: "https://github.com/narslan/blendend",
