@@ -8,7 +8,6 @@
 #include "../text/font.h"
 #include "../text/glyph_buffer.h"
 #include "../text/glyph_run.h"
-#include "blend2d/core/span.h"
 
 #include <blend2d/blend2d.h>
 #include <string>
@@ -346,7 +345,7 @@ draw_text_or_glyph_template(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[],
 	BLPoint origin((double)x, (double)y);
 
 	using TextFn =
-	    BLResult (BLContext::*)(const BLPoint&, const BLFontCore&, const BLStringView&) noexcept;
+	    BLResult (BLContext::*)(const BLPoint&, const BLFontCore&, BLStringView) noexcept;
 	using GlyphFn =
 	    BLResult (BLContext::*)(const BLPoint&, const BLFontCore&, const BLGlyphRun&) noexcept;
 

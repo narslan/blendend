@@ -20,8 +20,8 @@
 #define MAKE_DRAW_TEXT(Name) \
 	ERL_NIF_TERM canvas_##Name(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) \
 	{ \
-		using FnType = BLResult (BLContext::*)( \
-		    const BLPoint&, const BLFontCore&, const BLStringView&) noexcept; \
+		using FnType = \
+		    BLResult (BLContext::*)(const BLPoint&, const BLFontCore&, BLStringView) noexcept; \
 		return draw_text_or_glyph_template<FnType>( \
 		    env, argc, argv, static_cast<FnType>(&BLContext::Name)); \
 	}

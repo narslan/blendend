@@ -559,10 +559,10 @@ defmodule Blendend.Path do
   end
 
   @doc """
-  Same as `add_stroked_path/4`, but returns the path directly.
+  Same as `add_stroked_path/3`, but returns the path directly.
   """
-  @spec add_stroked_path!(t(), t(), keyword(), keyword()) :: t()
-  def add_stroked_path!(dst, src, stroke_opts \\ [], approx_opts \\ []) do
+  @spec add_stroked_path!(t(), t(), keyword()) :: :ok | {:error, term()}
+  def add_stroked_path!(dst, src, stroke_opts \\ []) do
     case add_stroked_path(dst, src, stroke_opts) do
       :ok -> dst
       {:error, reason} -> raise Error.new(:path_add_stroked_path, reason)
@@ -1101,15 +1101,15 @@ defmodule Blendend.Path do
     do: Native.path_set_vertex_at(path, idx, x, y)
 
   @doc """
-  Same as `set_vertex_at/5`, but returns the path .
+  Same as `set_vertex_at/4`, but returns the path .
 
   On success, returns `path`.
 
   On failure, raises `Blendend.Error`.
   """
-  @spec set_vertex_at!(t(), non_neg_integer(), atom(), float(), float()) :: t()
-  def set_vertex_at!(path, idx, cmd, x, y) do
-    case set_vertex_at(path, idx, cmd, x, y) do
+  @spec set_vertex_at!(t(), non_neg_integer(), float(), float()) :: t()
+  def set_vertex_at!(path, idx, x, y) do
+    case set_vertex_at(path, idx, x, y) do
       :ok -> path
       {:error, reason} -> raise Error.new(:path_set_vertex_at, reason)
     end

@@ -1,4 +1,6 @@
 #pragma once
+#include "nif_util.h"
+
 #include <blend2d/blend2d.h>
 #include <erl_nif.h>
 #include <functional>
@@ -49,41 +51,6 @@ inline bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeJoin* out)
 	    {"round", BL_STROKE_JOIN_ROUND},
 	}};
 	return parse_atom_enum(env, term, kJoins, out);
-}
-
-bool parse_comp_op(ErlNifEnv* env, ERL_NIF_TERM term, BLCompOp* out)
-{
-	static constexpr std::array<std::pair<std::string_view, BLCompOp>, 28> kCompOps = {{
-	    {"src_over", BL_COMP_OP_SRC_OVER},
-	    {"src_copy", BL_COMP_OP_SRC_COPY},
-	    {"src_in", BL_COMP_OP_SRC_IN},
-	    {"src_out", BL_COMP_OP_SRC_OUT},
-	    {"src_atop", BL_COMP_OP_SRC_ATOP},
-	    {"dst_over", BL_COMP_OP_DST_OVER},
-	    {"dst_copy", BL_COMP_OP_DST_COPY},
-	    {"dst_in", BL_COMP_OP_DST_IN},
-	    {"dst_out", BL_COMP_OP_DST_OUT},
-	    {"dst_atop", BL_COMP_OP_DST_ATOP},
-	    {"difference", BL_COMP_OP_DIFFERENCE},
-	    {"multiply", BL_COMP_OP_MULTIPLY},
-	    {"screen", BL_COMP_OP_SCREEN},
-	    {"overlay", BL_COMP_OP_OVERLAY},
-	    {"xor", BL_COMP_OP_XOR},
-	    {"clear", BL_COMP_OP_CLEAR},
-	    {"plus", BL_COMP_OP_PLUS},
-	    {"minus", BL_COMP_OP_MINUS},
-	    {"modulate", BL_COMP_OP_MODULATE},
-	    {"darken", BL_COMP_OP_DARKEN},
-	    {"lighten", BL_COMP_OP_LIGHTEN},
-	    {"color_dodge", BL_COMP_OP_COLOR_DODGE},
-	    {"color_burn", BL_COMP_OP_COLOR_BURN},
-	    {"linear_burn", BL_COMP_OP_LINEAR_BURN},
-	    {"pin_light", BL_COMP_OP_PIN_LIGHT},
-	    {"hard_light", BL_COMP_OP_HARD_LIGHT},
-	    {"soft_light", BL_COMP_OP_SOFT_LIGHT},
-	    {"exclusion", BL_COMP_OP_EXCLUSION},
-	}};
-	return parse_atom_enum(env, term, kCompOps, out);
 }
 
 // Parses a value using `parser` and calls `setter(val)` only if parsing succeeds
