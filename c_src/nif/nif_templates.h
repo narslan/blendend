@@ -1,13 +1,15 @@
 // Generic fill template
 #pragma once
+#include "nif_resource.h"
+#include "nif_util.h"
+
 #include "../canvas/canvas.h"
 #include "../styles/styles.h"
 #include "../text/font.h"
 #include "../text/glyph_buffer.h"
 #include "../text/glyph_run.h"
 #include "blend2d/core/span.h"
-#include "nif_resource.h"
-#include "nif_util.h"
+
 #include <blend2d/blend2d.h>
 #include <string>
 #include <unordered_map>
@@ -158,12 +160,12 @@ ERL_NIF_TERM draw_shape_template(ErlNifEnv* env,
 		BLSpan<const BLPoint> view{points.data(), points.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
-	else if constexpr(std::is_same_v<ShapeT, BLSpan<BLRect>>) {
+	else if constexpr(std::is_same_v<ShapeT, BLSpan<const BLRect>>) {
 		auto rects = parse_list<BLRect>(env, argv[1]);
 		BLSpan<const BLRect> view{rects.data(), rects.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
-	else if constexpr(std::is_same_v<ShapeT, BLSpan<BLBox>>) {
+	else if constexpr(std::is_same_v<ShapeT, BLSpan<const BLBox>>) {
 		auto boxes = parse_list<BLBox>(env, argv[1]);
 		BLSpan<const BLBox> view{boxes.data(), boxes.size()};
 		result = (canvas->ctx.*fn)(view);
