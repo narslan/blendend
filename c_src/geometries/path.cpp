@@ -105,17 +105,6 @@ static bool parse_optional_matrix(ErlNifEnv* env, ERL_NIF_TERM term, const Matri
 	return true;
 }
 
-static bool parse_size_t(ErlNifEnv* env, ERL_NIF_TERM term, size_t* out)
-{
-	unsigned long v;
-	if(enif_get_ulong(env, term, &v)) {
-		*out = static_cast<size_t>(v);
-		return true;
-	}
-
-	return false;
-}
-
 static BLStrokeOptions default_stroke_opts()
 {
 	BLStrokeOptions opts;

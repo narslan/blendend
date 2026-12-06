@@ -5,6 +5,7 @@
 #include "../text/font.h"
 #include "../text/glyph_buffer.h"
 #include "../text/glyph_run.h"
+#include "blend2d/core/span.h"
 #include "nif_resource.h"
 #include "nif_util.h"
 #include <blend2d/blend2d.h>
@@ -152,22 +153,19 @@ ERL_NIF_TERM draw_shape_template(ErlNifEnv* env,
 	style.apply(&canvas->ctx);
 
 	// ---- Case 1: array shapes ----
-	if constexpr(std::is_same_v<ShapeT, BLArrayView<BLPoint>>) {
+	if constexpr(std::is_same_v<ShapeT, BLSpan<const BLPoint>>) {
 		auto points = parse_list<BLPoint>(env, argv[1]);
-		BLArrayView<BLPoint> view;
-		view.reset(points.data(), points.size());
+		BLSpan<const BLPoint> view{points.data(), points.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
-	else if constexpr(std::is_same_v<ShapeT, BLArrayView<BLRect>>) {
+	else if constexpr(std::is_same_v<ShapeT, BLSpan<BLRect>>) {
 		auto rects = parse_list<BLRect>(env, argv[1]);
-		BLArrayView<BLRect> view;
-		view.reset(rects.data(), rects.size());
+		BLSpan<const BLRect> view{rects.data(), rects.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
-	else if constexpr(std::is_same_v<ShapeT, BLArrayView<BLBox>>) {
+	else if constexpr(std::is_same_v<ShapeT, BLSpan<BLBox>>) {
 		auto boxes = parse_list<BLBox>(env, argv[1]);
-		BLArrayView<BLBox> view;
-		view.reset(boxes.data(), boxes.size());
+		BLSpan<const BLBox> view{boxes.data(), boxes.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
 

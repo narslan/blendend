@@ -26,7 +26,7 @@ static bool parse_atom_enum(ErlNifEnv* env,
 	}
 	return false;
 }
-bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
+inline bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
 {
 	static constexpr std::array<std::pair<std::string_view, BLStrokeCap>, 6> kCaps = {{
 	    {"butt", BL_STROKE_CAP_BUTT},
@@ -39,7 +39,7 @@ bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
 	return parse_atom_enum(env, term, kCaps, out);
 }
 
-bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeJoin* out)
+inline bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeJoin* out)
 {
 	static constexpr std::array<std::pair<std::string_view, BLStrokeJoin>, 5> kJoins = {{
 	    {"miter_clip", BL_STROKE_JOIN_MITER_CLIP},
