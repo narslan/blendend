@@ -126,243 +126,129 @@ struct Style {
 inline bool
 parse_style(ErlNifEnv* env, const ERL_NIF_TERM argv[], int argc, int opts_index, Style* out)
 {
-	// Track whether any stroke styling was provided so we can disambiguate
-	// unprefixed options (e.g. `alpha` should target stroke when a stroke exists).
-	bool stroke_seen = false;
-
-	// Store a pending `alpha` until we know whether it should apply to stroke
-	// or fill (decided after the loop based on `stroke_seen`).
-	bool alpha_seen = false;
-	double alpha_value = 1.0;
-
-	// No opts provided
 	if(argc <= opts_index)
 		return true;
 
-	// Options must be a list; if not, treat as malformed
 	ERL_NIF_TERM list = argv[opts_index], head, tail;
 	if(!enif_is_list(env, list))
 		return false;
 
-	bool ok = true; // becomes false if any recognized key has a bad value
+	bool stroke_seen = false;
+	bool alpha_seen = false;
+	double alpha_value = 1.0;
+	bool ok = true;
 
-	auto parse_cap_atom = [&](ERL_NIF_TERM term, uint8_t* out_cap) -> bool {
-		char cap[32];
-		if(!enif_get_atom(env, term, cap, sizeof(cap), ERL_NIF_UTF8))
-			return false;
-
-		uint8_t mode = BL_STROKE_CAP_BUTT;
-
-		if(!strcmp(cap, "butt"))
-			mode = BL_STROKE_CAP_BUTT;
-		else if(!strcmp(cap, "round"))
-			mode = BL_STROKE_CAP_ROUND;
-		else if(!strcmp(cap, "square"))
-			mode = BL_STROKE_CAP_SQUARE;
-		else if(!strcmp(cap, "round_rev"))
-			mode = BL_STROKE_CAP_ROUND_REV;
-		else if(!strcmp(cap, "triangle"))
-			mode = BL_STROKE_CAP_TRIANGLE;
-		else if(!strcmp(cap, "triangle_rev"))
-			mode = BL_STROKE_CAP_TRIANGLE_REV;
-
-		*out_cap = mode;
-		return true;
-	};
-
-	auto parse_join_atom = [&](ERL_NIF_TERM term, uint8_t* out_join) -> bool {
-		char join[32];
-		if(!enif_get_atom(env, term, join, sizeof(join), ERL_NIF_UTF8))
-			return false;
-
-		uint8_t mode = BL_STROKE_JOIN_MITER_CLIP;
-		if(!strcmp(join, "miter_clip"))
-			mode = BL_STROKE_JOIN_MITER_CLIP;
-		else if(!strcmp(join, "round"))
-			mode = BL_STROKE_JOIN_ROUND;
-		else if(!strcmp(join, "bevel"))
-			mode = BL_STROKE_JOIN_BEVEL;
-		else if(!strcmp(join, "miter_bevel"))
-			mode = BL_STROKE_JOIN_MITER_BEVEL;
-		else if(!strcmp(join, "miter_round"))
-			mode = BL_STROKE_JOIN_MITER_ROUND;
-
-		*out_join = mode;
-		return true;
+	// Helper for stroke_opts fields: parses value, applies setter, and marks stroke flags
+	auto set_stroke_opt = [&]<typename T>(ERL_NIF_TERM term, auto parser, auto setter) {
+		if(set_opt<T>(env, term, parser, setter)) {
+			out->has_stroke_opts = true;
+			stroke_seen = true;
+		}
+		else {
+			ok = false;
+		}
 	};
 
 	while(enif_get_list_cell(env, list, &head, &tail)) {
 		const ERL_NIF_TERM* tup;
 		int arity;
-		if(!enif_get_tuple(env, head, &arity, &tup) || arity != 2) {
-			// malformed item in opts list
+		char key_buf[64];
+
+		if(!enif_get_tuple(env, head, &arity, &tup) || arity != 2 ||
+		   !enif_get_atom(env, tup[0], key_buf, sizeof(key_buf), ERL_NIF_UTF8)) {
 			ok = false;
 			list = tail;
 			continue;
 		}
 
-		char key[64];
-		if(!enif_get_atom(env, tup[0], key, sizeof(key), ERL_NIF_UTF8)) {
-			ok = false;
-			list = tail;
-			continue;
-		}
+		std::string_view key(key_buf);
+		ERL_NIF_TERM val = tup[1];
 
 		// --- Fill (accepts color / gradient / pattern) ---
-		if(strcmp(key, "fill") == 0) {
-			if(auto c = NifResource<Color>::get(env, tup[1]))
+		if(key == "fill") {
+			if(auto c = NifResource<Color>::get(env, val))
 				out->color = c;
-			else if(auto g = NifResource<Gradient>::get(env, tup[1]))
+			else if(auto g = NifResource<Gradient>::get(env, val))
 				out->gradient = g;
-			else if(auto p = NifResource<Pattern>::get(env, tup[1]))
+			else if(auto p = NifResource<Pattern>::get(env, val))
 				out->pattern = p;
 			else
 				ok = false;
 		}
 
 		// --- Stroke (accepts color / gradient / pattern) ---
-		else if(strcmp(key, "stroke") == 0) {
-			if(auto c = NifResource<Color>::get(env, tup[1]))
+		else if(key == "stroke") {
+			if(auto c = NifResource<Color>::get(env, val)) {
 				out->stroke_color = c;
-			else if(auto g = NifResource<Gradient>::get(env, tup[1]))
+				stroke_seen = true;
+			}
+			else if(auto g = NifResource<Gradient>::get(env, val)) {
 				out->stroke_gradient = g;
-			else if(auto p = NifResource<Pattern>::get(env, tup[1]))
+				stroke_seen = true;
+			}
+			else if(auto p = NifResource<Pattern>::get(env, val)) {
 				out->stroke_pattern = p;
-			else
-				ok = false;
-
-			stroke_seen = stroke_seen || ok;
-		}
-		else if(strcmp(key, "stroke_width") == 0 || strcmp(key, "width") == 0) {
-			double w;
-			if(enif_get_double(env, tup[1], &w)) {
-				out->stroke_opts.width = w;
-				out->has_stroke_opts = true;
 				stroke_seen = true;
 			}
 			else {
 				ok = false;
 			}
 		}
-		else if(strcmp(key, "stroke_alpha") == 0) {
-			if(enif_get_double(env, tup[1], &out->stroke_alpha))
+		else if(key == "stroke_alpha") {
+			if(enif_get_double(env, val, &out->stroke_alpha)) {
 				out->stroke_alpha_set = true;
-			else
+				stroke_seen = true;
+			}
+			else {
 				ok = false;
+			}
+		}
 
-			stroke_seen = stroke_seen || out->stroke_alpha_set;
+		// --- Stroke Options (BLStrokeOptions BLObject setters) ---
+		else if(key == "stroke_width" || key == "width") {
+			set_stroke_opt.template operator()<float>(
+			    val, get_float, [&](float v) { out->stroke_opts.set_width(v); });
 		}
-
-		// --- Caps / Joins ---
-		else if(strcmp(key, "stroke_cap") == 0 || strcmp(key, "cap") == 0) {
-			uint8_t mode = BL_STROKE_CAP_BUTT;
-			if(parse_cap_atom(tup[1], &mode)) {
-				out->stroke_opts.start_cap = mode;
-				out->stroke_opts.end_cap = mode;
-				out->has_stroke_opts = true;
-				stroke_seen = true;
-			}
-			else {
-				ok = false;
-			}
+		else if(key == "stroke_miter_limit" || key == "miter_limit") {
+			set_stroke_opt.template operator()<float>(
+			    val, get_float, [&](float v) { out->stroke_opts.set_miter_limit(v); });
 		}
-		else if(strcmp(key, "start_cap") == 0) {
-			uint8_t mode = BL_STROKE_CAP_BUTT;
-			if(parse_cap_atom(tup[1], &mode)) {
-				out->stroke_opts.start_cap = mode;
-				out->has_stroke_opts = true;
-				stroke_seen = true;
-			}
-			else {
-				ok = false;
-			}
+		else if(key == "stroke_cap" || key == "cap") {
+			set_stroke_opt.template operator()<BLStrokeCap>(val, parse_cap, [&](BLStrokeCap v) {
+				out->stroke_opts.set_start_cap(v);
+				out->stroke_opts.set_end_cap(v);
+			});
 		}
-		else if(strcmp(key, "end_cap") == 0) {
-			uint8_t mode = BL_STROKE_CAP_BUTT;
-			if(parse_cap_atom(tup[1], &mode)) {
-				out->stroke_opts.end_cap = mode;
-				out->has_stroke_opts = true;
-				stroke_seen = true;
-			}
-			else {
-				ok = false;
-			}
+		else if(key == "start_cap") {
+			set_stroke_opt.template operator()<BLStrokeCap>(
+			    val, parse_cap, [&](BLStrokeCap v) { out->stroke_opts.set_start_cap(v); });
 		}
-		else if(strcmp(key, "stroke_join") == 0 || strcmp(key, "join") == 0) {
-			uint8_t mode = BL_STROKE_JOIN_MITER_CLIP;
-			if(parse_join_atom(tup[1], &mode)) {
-				out->stroke_opts.join = mode;
-				out->has_stroke_opts = true;
-				stroke_seen = true;
-			}
-			else {
-				ok = false;
-			}
+		else if(key == "end_cap") {
+			set_stroke_opt.template operator()<BLStrokeCap>(
+			    val, parse_cap, [&](BLStrokeCap v) { out->stroke_opts.set_end_cap(v); });
 		}
-		else if(strcmp(key, "stroke_miter_limit") == 0 || strcmp(key, "miter_limit") == 0) {
-			if(enif_get_double(env, tup[1], &out->stroke_opts.miter_limit)) {
-				out->has_stroke_opts = true;
-				stroke_seen = true;
-			}
-			else {
-				ok = false;
-			}
+		else if(key == "stroke_join" || key == "join") {
+			set_stroke_opt.template operator()<BLStrokeJoin>(
+			    val, parse_join, [&](BLStrokeJoin v) { out->stroke_opts.set_join(v); });
 		}
 
 		// --- General ---
-		else if(strcmp(key, "alpha") == 0) {
-			if(enif_get_double(env, tup[1], &alpha_value))
+		else if(key == "alpha") {
+			if(enif_get_double(env, val, &alpha_value))
 				alpha_seen = true;
 			else
 				ok = false;
 		}
-		else if(strcmp(key, "comp_op") == 0) {
-			char op[32];
-			if(enif_get_atom(env, tup[1], op, sizeof(op), ERL_NIF_UTF8)) {
-				// static map once
-				static const std::unordered_map<std::string, BLCompOp> comp_map = {
-				    {"src_over", BL_COMP_OP_SRC_OVER},
-				    {"src_copy", BL_COMP_OP_SRC_COPY},
-				    {"src_in", BL_COMP_OP_SRC_IN},
-				    {"src_out", BL_COMP_OP_SRC_OUT},
-				    {"src_atop", BL_COMP_OP_SRC_ATOP},
-				    {"dst_over", BL_COMP_OP_DST_OVER},
-				    {"dst_copy", BL_COMP_OP_DST_COPY},
-				    {"dst_in", BL_COMP_OP_DST_IN},
-				    {"dst_out", BL_COMP_OP_DST_OUT},
-				    {"dst_atop", BL_COMP_OP_DST_ATOP},
-				    {"difference", BL_COMP_OP_DIFFERENCE},
-				    {"multiply", BL_COMP_OP_MULTIPLY},
-				    {"screen", BL_COMP_OP_SCREEN},
-				    {"overlay", BL_COMP_OP_OVERLAY},
-				    {"xor", BL_COMP_OP_XOR},
-				    {"clear", BL_COMP_OP_CLEAR},
-				    {"plus", BL_COMP_OP_PLUS},
-				    {"minus", BL_COMP_OP_MINUS},
-				    {"modulate", BL_COMP_OP_MODULATE},
-				    {"darken", BL_COMP_OP_DARKEN},
-				    {"lighten", BL_COMP_OP_LIGHTEN},
-				    {"color_dodge", BL_COMP_OP_COLOR_DODGE},
-				    {"color_burn", BL_COMP_OP_COLOR_BURN},
-				    {"linear_burn", BL_COMP_OP_LINEAR_BURN},
-				    {"pin_light", BL_COMP_OP_PIN_LIGHT},
-				    {"hard_light", BL_COMP_OP_HARD_LIGHT},
-				    {"soft_light", BL_COMP_OP_SOFT_LIGHT},
-				    {"exclusion", BL_COMP_OP_EXCLUSION}};
+		else if(key == "comp_op") {
+			if(parse_comp_op(env, val, &out->comp_op))
 				out->has_comp_op = true;
-				auto it = comp_map.find(std::string(op));
-				out->comp_op = (it != comp_map.end()) ? it->second : BL_COMP_OP_SRC_OVER;
-			}
-			else {
+			else
 				ok = false;
-			}
 		}
 
-		// Unknown key
 		list = tail;
 	}
 
-	// Apply deferred `alpha` once we know whether stroke styling was provided.
 	if(alpha_seen) {
 		if(stroke_seen && !out->stroke_alpha_set) {
 			out->stroke_alpha = alpha_value;

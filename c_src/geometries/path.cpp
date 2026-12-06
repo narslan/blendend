@@ -13,52 +13,6 @@
 #include <string_view>
 #include <vector>
 
-template <typename Enum, size_t N>
-static bool parse_atom_enum(ErlNifEnv* env,
-                            ERL_NIF_TERM term,
-                            const std::array<std::pair<std::string_view, Enum>, N>& table,
-                            Enum* out)
-{
-	char buf[32];
-	if(!enif_get_atom(env, term, buf, sizeof(buf), ERL_NIF_UTF8))
-		return false;
-
-	std::string_view key(buf);
-	for(const auto& [name, val] : table) {
-		if(name == key) {
-			*out = val;
-			return true;
-		}
-	}
-	return false;
-}
-// Reads a double (or int64) from Erlang and converts to float
-static bool get_float(ErlNifEnv* env, ERL_NIF_TERM term, float* out)
-{
-	double d;
-	if(enif_get_double(env, term, &d)) {
-		*out = static_cast<float>(d);
-		return true;
-	}
-	ErlNifSInt64 i;
-	if(enif_get_int64(env, term, &i)) {
-		*out = static_cast<float>(i);
-		return true;
-	}
-	return false;
-}
-
-// Parses a value using `parser` and calls `setter(val)` only if parsing succeeds
-template <typename T, typename Parser, typename Setter>
-static bool set_opt(ErlNifEnv* env, ERL_NIF_TERM term, Parser parser, Setter setter)
-{
-	T val;
-	if(!parser(env, term, &val))
-		return false;
-	setter(val);
-	return true;
-}
-
 ERL_NIF_TERM
 path_new(ErlNifEnv* env, int argc, [[maybe_unused]] const ERL_NIF_TERM argv[])
 {
@@ -201,31 +155,6 @@ static BLStrokeOptions default_stroke_opts()
 	opts.set_transform_order(BL_STROKE_TRANSFORM_ORDER_AFTER);
 	opts.set_dash_offset(0.0f);
 	return opts;
-}
-
-static bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
-{
-	static constexpr std::array<std::pair<std::string_view, BLStrokeCap>, 6> kCaps = {{
-	    {"butt", BL_STROKE_CAP_BUTT},
-	    {"round", BL_STROKE_CAP_ROUND},
-	    {"square", BL_STROKE_CAP_SQUARE},
-	    {"round_rev", BL_STROKE_CAP_ROUND_REV},
-	    {"triangle", BL_STROKE_CAP_TRIANGLE},
-	    {"triangle_rev", BL_STROKE_CAP_TRIANGLE_REV},
-	}};
-	return parse_atom_enum(env, term, kCaps, out);
-}
-
-static bool parse_join(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeJoin* out)
-{
-	static constexpr std::array<std::pair<std::string_view, BLStrokeJoin>, 5> kJoins = {{
-	    {"miter_clip", BL_STROKE_JOIN_MITER_CLIP},
-	    {"miter_bevel", BL_STROKE_JOIN_MITER_BEVEL},
-	    {"miter_round", BL_STROKE_JOIN_MITER_ROUND},
-	    {"bevel", BL_STROKE_JOIN_BEVEL},
-	    {"round", BL_STROKE_JOIN_ROUND},
-	}};
-	return parse_atom_enum(env, term, kJoins, out);
 }
 
 static bool parse_transform_order(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeTransformOrder* out)
