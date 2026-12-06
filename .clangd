@@ -1,6 +1,7 @@
 CompileFlags:
   Add: [
-    "-std=c++17",
+    "-std=c++20",
     "-I/usr/local/lib/erlang/erts-16.2/include",
+    "-I/home/nevroz/go/src/github.com/narslan/elixir/blendend/_build/test/lib/blendend/_blend2d_build/blend2d",
     "-fPIC"
   ]
