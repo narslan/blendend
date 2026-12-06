@@ -1,10 +1,12 @@
 defmodule Blendend.MixProject do
   use Mix.Project
 
+  @github_url "https://github.com/narslan/blendend/releases/download"
+  @version "0.3.6"
   def project do
     [
       app: :blendend,
-      version: "0.3.6",
+      version: @version,
       elixir: "~> 1.19",
       description: "Blend2D bindings for Elixir",
       source_url: "https://github.com/narslan/blendend",
@@ -12,9 +14,22 @@ defmodule Blendend.MixProject do
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:elixir_make] ++ Mix.compilers(),
       make_precompiler: {:nif, CCPrecompiler},
-      make_precompiler_url: "https://github.com{@version}/@{artefact_filename}",
+      make_precompiler_url: "#{@github_url}/v#{@version}/@{artefact_filename}",
       make_precompiler_filename: "blendend",
       make_force_build: System.get_env("BLENDEND_BUILD") in ["1", "true"],
+      cc_precompiler: [
+        only_listed_targets: true,
+        compilers: %{
+          {:unix, :linux} => %{
+            "x86_64-linux-gnu" => "x86_64-linux-gnu-",
+            "aarch64-linux-gnu" => "aarch64-linux-gnu-"
+          },
+          {:unix, :darwin} => %{
+            "x86_64-apple-darwin" => "x86_64-apple-darwin-",
+            "aarch64-apple-darwin" => "aarch64-apple-darwin-"
+          }
+        }
+      ],
       deps: deps(),
       docs: [
         main: "readme",

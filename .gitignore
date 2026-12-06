@@ -27,3 +27,4 @@ canvas.png
 test/tmp
 priv/fonts/ZenKurenaido-Regular.ttf
 priv/examples
+checksum.exs
