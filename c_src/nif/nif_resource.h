@@ -77,4 +77,16 @@ struct NifResource {
 		enif_release_resource(raw);
 		return term;
 	}
+
+	static void keep(T* res)
+	{
+		if(res)
+			enif_keep_resource(raw_from_ptr(res));
+	}
+
+	static void release(T* res)
+	{
+		if(res)
+			enif_release_resource(raw_from_ptr(res));
+	}
 };

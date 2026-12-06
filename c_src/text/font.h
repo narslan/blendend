@@ -1,4 +1,5 @@
 #pragma once
+#include "../nif/nif_resource.h"
 #include <blend2d/blend2d.h>
 #include <erl_nif.h>
 
@@ -27,7 +28,7 @@ struct Font {
 	void destroy()
 	{
 		if(owner) {
-			enif_release_resource(owner);
+			NifResource<FontFace>::release(owner);
 			owner = nullptr;
 		}
 		value.reset();
