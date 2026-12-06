@@ -11,7 +11,7 @@ defmodule Blendend.MixProject do
       package: package(),
       elixirc_paths: elixirc_paths(Mix.env()),
       compilers: [:elixir_make] ++ Mix.compilers(),
-      make_precompiler: {:nif, CCPrecompiler},
+      make_precompiler: if(Code.ensure_loaded?(CCPrecompiler), do: {:nif, CCPrecompiler}),
       make_precompiler_url: "https://github.com{@version}/@{artefact_filename}",
       make_precompiler_filename: "blendend",
       make_force_build: System.get_env("BLENDEND_BUILD") in ["1", "true"],
@@ -41,7 +41,8 @@ defmodule Blendend.MixProject do
     [
       {:ex_doc, "~> 0.39", only: :dev, runtime: false, warn_if_outdated: true},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:elixir_make, "~> 0.9", runtime: false}
+      {:elixir_make, "~> 0.9", runtime: false},
+      {:cc_precompiler, "~> 0.1", optional: true, runtime: false}
     ]
   end
 
