@@ -300,7 +300,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(pattern_set_extend, 2, 0) \
 	/* Geometries */ \
 	X(path_new, 0, 0) \
-	X(path_set_vertex_at, 5, 0) \
+	X(path_set_vertex_at, 4, 0) \
 	X(path_vertex_count, 1, 0) \
 	X(path_move_to, 3, 0) \
 	X(path_line_to, 3, 0) \
@@ -326,12 +326,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(path_add_path, 2, 0) \
 	X(path_add_path_transform, 3, 0) \
 	X(path_add_stroked_path, 3, 0) \
-	X(path_add_stroked_path, 4, 0) \
-	X(path_add_stroked_path, 5, 0) \
-	X(path_translate, 3, 0) \
-	X(path_translate, 4, 0) \
 	X(path_transform, 2, 0) \
-	X(path_transform, 3, 0) \
 	X(path_vertex_at, 2, 0) \
 	X(path_shrink, 1, 0) \
 	X(path_debug_dump, 1, 0) \
