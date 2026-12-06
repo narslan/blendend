@@ -116,33 +116,6 @@ static bool parse_size_t(ErlNifEnv* env, ERL_NIF_TERM term, size_t* out)
 	return false;
 }
 
-static bool parse_bl_range(ErlNifEnv* env, ERL_NIF_TERM term, BLRange* out)
-{
-	// Accept either {start, end} or a Range struct/map with :first and :last.
-	const ERL_NIF_TERM* tuple;
-	int arity;
-
-	if(enif_get_tuple(env, term, &arity, &tuple) && arity == 2) {
-		if(parse_size_t(env, tuple[0], &out->start) && parse_size_t(env, tuple[1], &out->end)) {
-			return out->start <= out->end;
-		}
-	}
-
-	if(enif_is_map(env, term)) {
-		ERL_NIF_TERM first_key = enif_make_atom(env, "first");
-		ERL_NIF_TERM last_key = enif_make_atom(env, "last");
-		ERL_NIF_TERM first_val, last_val;
-
-		if(enif_get_map_value(env, term, first_key, &first_val) &&
-		   enif_get_map_value(env, term, last_key, &last_val) &&
-		   parse_size_t(env, first_val, &out->start) && parse_size_t(env, last_val, &out->end)) {
-			return out->start <= out->end;
-		}
-	}
-
-	return false;
-}
-
 static BLStrokeOptions default_stroke_opts()
 {
 	BLStrokeOptions opts;
@@ -411,17 +384,15 @@ ERL_NIF_TERM path_vertex_count(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
 }
 
 // -----------------------------------------------------------------------------
-// 5) path_set_vertex_at(path, index, cmd, x, y)
+// 5) path_set_vertex_at(path, index, x, y)
 // -----------------------------------------------------------------------------
 
 ERL_NIF_TERM path_set_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	if(argc != 5) {
+	if(argc != 4)
 		return enif_make_badarg(env);
-	}
 
 	unsigned idx;
-	uint32_t cmd;
 	double x, y;
 
 	auto path = NifResource<Path>::get(env, argv[0]);
@@ -429,17 +400,17 @@ ERL_NIF_TERM path_set_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM arg
 		return make_result_error(env, "invalid_path_set_vertex_at_resource");
 	}
 
-	if(!enif_get_uint(env, argv[1], &idx) || !cmd_from_term(env, argv[2], &cmd) ||
-	   !enif_get_double(env, argv[3], &x) || !enif_get_double(env, argv[4], &y)) {
+	if(!enif_get_uint(env, argv[1], &idx) || !enif_get_double(env, argv[2], &x) ||
+	   !enif_get_double(env, argv[3], &y)) {
 		return make_result_error(env, "invalid_path_set_vertex_at_args");
 	}
 
 	BLPathView view = path->value.view();
 
-	if(idx >= view.size)
+	if(idx >= view.vertex_count)
 		return make_result_error(env, "path_set_vertex_index_out_of_range");
-
-	BLResult r = path->value.set_vertex_at(idx, cmd, BLPoint(x, y));
+	const BLPoint pt(x, y);
+	BLResult r = path->value.set_vertex_at(idx, pt);
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "path_set_vertex_failed");

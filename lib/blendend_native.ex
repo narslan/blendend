@@ -92,7 +92,7 @@ defmodule Blendend.Native do
   # Path
   # ------------------------
   def path_new(), do: :erlang.nif_error(:nif_not_loaded)
-  def path_set_vertex_at(_p, _idx, _cmd, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
+  def path_set_vertex_at(_p, _idx, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
   def path_vertex_count(_p), do: :erlang.nif_error(:nif_not_loaded)
   def path_vertex_at(_p, _idx), do: :erlang.nif_error(:nif_not_loaded)
   def path_shrink(_p), do: :erlang.nif_error(:nif_not_loaded)

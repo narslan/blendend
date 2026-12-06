@@ -1089,16 +1089,16 @@ defmodule Blendend.Path do
   @doc """
   `set_vertex_at` lets you mutate an existing path,
 
-  `idx` is zero-based; `cmd` controls how the vertex is interpreted.
+  `idx` is zero-based; 
 
   On success, returns `:ok`.
 
   On failure, returns `{:error, reason}`.
   """
-  @spec set_vertex_at(t(), non_neg_integer(), atom(), float(), float()) ::
+  @spec set_vertex_at(t(), non_neg_integer(), float(), float()) ::
           :ok | {:error, term()}
-  def set_vertex_at(path, idx, cmd, x, y),
-    do: Native.path_set_vertex_at(path, idx, cmd, x, y)
+  def set_vertex_at(path, idx, x, y),
+    do: Native.path_set_vertex_at(path, idx, x, y)
 
   @doc """
   Same as `set_vertex_at/5`, but returns the path .
