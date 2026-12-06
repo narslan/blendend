@@ -180,13 +180,14 @@ ERL_NIF_TERM canvas_blur_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 	}
 
 	BLBox bbox{};
-	if(path->value.get_bounding_box(&bbox) != BL_SUCCESS) {
+	//TODO: compaare with get_vertex_bounding_box
+	if(path->value.get_ink_bounding_box(&bbox) != BL_SUCCESS) {
 		return make_result_error(env, "canvas_blur_path_bounds_failed");
 	}
 
 	// Expand bounds to fit stroke thickness, blur radius (3*sigma), and user offsets.
 	const double stroke_pad =
-	    (opts.stroke && style.has_stroke()) ? std::max(0.0, style.stroke_opts.width * 0.5) : 0.0;
+	    (opts.stroke && style.has_stroke()) ? std::max(0.0, style.stroke_opts.width() * 0.5) : 0.0;
 	const double blur_pad = std::ceil(std::max(0.0, sigma * 3.0));
 	const double pad_x = blur_pad + stroke_pad + std::abs(opts.offset_x);
 	const double pad_y = blur_pad + stroke_pad + std::abs(opts.offset_y);

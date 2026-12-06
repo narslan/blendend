@@ -407,7 +407,7 @@ ERL_NIF_TERM path_vertex_count(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
 		return make_result_error(env, "invalid_path_resource");
 	}
 
-	return make_result_ok(env, enif_make_uint(env, path->value.size()));
+	return make_result_ok(env, enif_make_uint(env, path->value.view().vertex_count));
 }
 
 // -----------------------------------------------------------------------------
@@ -1057,11 +1057,11 @@ ERL_NIF_TERM path_add_polyline(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv
 		return make_result_error(env, "path_add_polyline_invalid_extras");
 	}
 
-	BLArrayView<BLPoint> view;
-	view.reset(points.data(), points.size());
+	BLSpan<const BLPoint> path_span{points.data(), points.size()};
 
-	BLResult rc = extras.matrix ? path->value.add_polyline(view, extras.matrix->value, extras.dir)
-	                            : path->value.add_polyline(view, extras.dir);
+	BLResult rc = extras.matrix
+	                  ? path->value.add_polyline(path_span, extras.matrix->value, extras.dir)
+	                  : path->value.add_polyline(path_span, extras.dir);
 
 	if(rc != BL_SUCCESS)
 		return make_result_error(env, "path_add_polyline_failed");
@@ -1087,11 +1087,11 @@ ERL_NIF_TERM path_add_polygon(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 		return make_result_error(env, "path_add_polygon_invalid_extras");
 	}
 
-	BLArrayView<BLPoint> view;
-	view.reset(points.data(), points.size());
+	BLSpan<const BLPoint> path_span{points.data(), points.size()};
 
-	BLResult rc = extras.matrix ? path->value.add_polygon(view, extras.matrix->value, extras.dir)
-	                            : path->value.add_polygon(view, extras.dir);
+	BLResult rc = extras.matrix
+	                  ? path->value.add_polygon(path_span, extras.matrix->value, extras.dir)
+	                  : path->value.add_polygon(path_span, extras.dir);
 
 	if(rc != BL_SUCCESS)
 		return make_result_error(env, "path_add_polygon_failed");
@@ -1433,7 +1433,7 @@ ERL_NIF_TERM path_equals(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	bool eq = a->value.equals(b->value);
 	return eq ? enif_make_atom(env, "true") : enif_make_atom(env, "false");
 }
-
+//TODO: finally implemented in blend2d, worth to experiment
 ERL_NIF_TERM path_fit_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
 	if(argc != 2) {
@@ -1460,7 +1460,13 @@ ERL_NIF_TERM path_fit_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 
 	BLRect rect(x, y, w, h);
 
-	BLResult r = path->value.fit_to(rect, 0u); // fit_flags unused
+	//TODO:
+	//! Fits the whole path into the given `rect` according to `fit_flags` (a combination of \ref BLPathFitFlags).
+	//!
+	//! By default (\ref BL_PATH_FIT_NO_FLAGS) the path is stretched to fill `rect` exactly. Use
+	//! \ref BL_PATH_FIT_SCALE_CONTAIN or \ref BL_PATH_FIT_SCALE_COVER to preserve the path's aspect ratio,
+	//! optionally combined with the `BL_PATH_FIT_ALIGN_[XY]_[MIN|MID|MAX]` alignment flags.
+	BLResult r = path->value.fit_to(rect, BL_PATH_FIT_SCALE_CONTAIN); // fit_flags unused
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "path_fit_to_failed");
@@ -1510,12 +1516,10 @@ ERL_NIF_TERM path_add_path_transform(ErlNifEnv* env, int argc, const ERL_NIF_TER
 }
 
 // path_translate(path, dx, dy)
-// path_translate(path, {start, end} | %Range{}, dx, dy)
 ERL_NIF_TERM path_translate(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	if(argc != 3 && argc != 4) {
+	if(argc != 3)
 		return enif_make_badarg(env);
-	}
 
 	auto path = NifResource<Path>::get(env, argv[0]);
 	if(path == nullptr) {
@@ -1523,23 +1527,11 @@ ERL_NIF_TERM path_translate(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	}
 
 	double dx, dy;
-	if(!enif_get_double(env, argv[argc - 2], &dx) || !enif_get_double(env, argv[argc - 1], &dy)) {
+	if(!enif_get_double(env, argv[1], &dx) || !enif_get_double(env, argv[2], &dy)) {
 		return make_result_error(env, "path_translate_invalid_args");
 	}
 
-	BLResult r;
-
-	if(argc == 3) {
-		r = path->value.translate(BLPoint(dx, dy));
-	}
-	else {
-		BLRange range;
-		if(!parse_bl_range(env, argv[1], &range)) {
-			return make_result_error(env, "path_translate_invalid_range");
-		}
-
-		r = path->value.translate(range, BLPoint(dx, dy));
-	}
+	BLResult r = path->value.translate(BLPoint(dx, dy));
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "path_translate_failed");
@@ -1711,8 +1703,8 @@ static BLResult flattenPath(const BLPath& src, BLPath& dst, double tol)
 {
 	dst.clear();
 
-	size_t n = src.size();
-	const uint8_t* cmdData = src.command_data();
+	size_t n = src.view().vertex_count;
+	const uint8_t* cmdData = src.view().control_data_rev;
 	const BLPoint* vtxData = src.vertex_data();
 
 	BLPoint lastOn(0.0, 0.0);
@@ -1732,14 +1724,14 @@ static BLResult flattenPath(const BLPath& src, BLPath& dst, double tol)
 			break;
 		}
 
-		case BL_PATH_CMD_ON: {
+		case BL_PATH_CMD_LINE: {
 			dst.line_to(v);
 			lastOn = v;
 			break;
 		}
 
 		case BL_PATH_CMD_QUAD: {
-			if(i + 1 >= n || cmdData[i + 1] != BL_PATH_CMD_ON)
+			if(i + 1 >= n || cmdData[i + 1] != BL_PATH_CMD_LINE)
 				return BL_ERROR_INVALID_STATE;
 
 			const BLPoint& p1 = vtxData[i]; // control
@@ -1753,7 +1745,7 @@ static BLResult flattenPath(const BLPath& src, BLPath& dst, double tol)
 
 		case BL_PATH_CMD_CUBIC: {
 			if(i + 2 >= n || cmdData[i + 1] != BL_PATH_CMD_CUBIC ||
-			   cmdData[i + 2] != BL_PATH_CMD_ON)
+			   cmdData[i + 2] != BL_PATH_CMD_LINE)
 				return BL_ERROR_INVALID_STATE;
 
 			const BLPoint& p1 = vtxData[i];

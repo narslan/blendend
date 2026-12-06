@@ -580,21 +580,6 @@ defmodule Blendend.Path do
   def translate(path, dx, dy), do: Native.path_translate(path, dx * 1.0, dy * 1.0)
 
   @doc """
-  Translates only the vertices within `range` by `(dx, dy)`.
-
-  `range` can be either a two-tuple `{start, stop}` (zero-based, stop is
-  exclusive) or an Elixir `Range` struct.
-
-  On success, returns `:ok`.
-
-  On failure, returns `{:error, reason}`.
-  """
-  @spec translate(t(), Range.t() | {non_neg_integer(), non_neg_integer()}, number(), number()) ::
-          :ok | {:error, term()}
-  def translate(path, range, dx, dy),
-    do: Native.path_translate(path, range, dx * 1.0, dy * 1.0)
-
-  @doc """
   Same as `translate/3`, but returns the path .
 
   On success, returns `path`.
@@ -604,22 +589,6 @@ defmodule Blendend.Path do
   @spec translate!(t(), number(), number()) :: t()
   def translate!(path, dx, dy) do
     case translate(path, dx, dy) do
-      :ok -> path
-      {:error, reason} -> raise Error.new(:path_translate, reason)
-    end
-  end
-
-  @doc """
-  Same as `translate/4`, but returns the path .
-
-  On success, returns `path`.
-
-  On failure, raises `Blendend.Error`.
-  """
-  @spec translate!(t(), Range.t() | {non_neg_integer(), non_neg_integer()}, number(), number()) ::
-          t()
-  def translate!(path, range, dx, dy) do
-    case translate(path, range, dx, dy) do
       :ok -> path
       {:error, reason} -> raise Error.new(:path_translate, reason)
     end

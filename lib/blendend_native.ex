@@ -164,7 +164,6 @@ defmodule Blendend.Native do
   def path_add_stroked_path(_dst, _src, _stroke_opts), do: :erlang.nif_error(:nif_not_loaded)
 
   def path_translate(_p, _dx, _dy), do: :erlang.nif_error(:nif_not_loaded)
-  def path_translate(_p, _range, _dx, _dy), do: :erlang.nif_error(:nif_not_loaded)
   def path_transform(_p, _mtx), do: :erlang.nif_error(:nif_not_loaded)
   def path_transform(_p, _range, _mtx), do: :erlang.nif_error(:nif_not_loaded)
 
