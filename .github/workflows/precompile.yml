@@ -58,13 +58,12 @@ jobs:
       - name: Precompile NIF archive
         env:
           BLENDEND_BUILD: '1'
+          ELIXIR_MAKE_CACHE_DIR: ${{ github.workspace }}/cache
         run: |
           mix elixir_make.precompile
-          mkdir -p artefacts
-          cp ~/.cache/elixir_make/blendend-nif-*.tar.gz artefacts/
 
       - name: Upload artefact to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: artefacts/*.tar.gz
+          files: cache/*.tar.gz
