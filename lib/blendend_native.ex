@@ -165,7 +165,6 @@ defmodule Blendend.Native do
 
   def path_translate(_p, _dx, _dy), do: :erlang.nif_error(:nif_not_loaded)
   def path_transform(_p, _mtx), do: :erlang.nif_error(:nif_not_loaded)
-  def path_transform(_p, _range, _mtx), do: :erlang.nif_error(:nif_not_loaded)
 
   def path_close(_p), do: :erlang.nif_error(:nif_not_loaded)
   def path_hit_test(_p, _x, _y), do: :erlang.nif_error(:nif_not_loaded)

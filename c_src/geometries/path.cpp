@@ -562,13 +562,13 @@ ERL_NIF_TERM path_debug_dump(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
 	}
 
 	BLPathView view = path->value.view();
-	enif_fprintf(stderr, "[path_debug_dump] path size = %u\n", view.size);
+	enif_fprintf(stderr, "[path_debug_dump] path size = %u\n", view.vertex_count);
 
-	unsigned limit = view.size < 200 ? view.size : 200;
+	unsigned limit = view.vertex_count < 200 ? view.vertex_count : 200;
 	for(unsigned i = 0; i < limit; ++i) {
-		uint8_t cmd = view.command_data[i];
+		const uint8_t* cmd = view.control_data_rev;
 		const BLPoint& pt = view.vertex_data[i];
-		enif_fprintf(stderr, "  [%3u] cmd=%u x=%f y=%f\n", i, (unsigned)cmd, pt.x, pt.y);
+		enif_fprintf(stderr, "  [%3u] cmd=%u x=%f y=%f\n", i, cmd, pt.x, pt.y);
 	}
 
 	return enif_make_atom(env, "ok");
@@ -592,10 +592,10 @@ ERL_NIF_TERM path_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 
 	BLPathView view = path->value.view();
 
-	if(idx >= view.size) {
+	if(idx >= view.vertex_count) {
 		return make_result_error(env, "path_vertex_at_invalid_index");
 	}
-	const uint8_t cmd = view.command_data[idx];
+	const uint8_t cmd = view.control_data_rev[idx];
 	const BLPoint& pt = view.vertex_data[idx];
 
 	ERL_NIF_TERM cmd_term;
@@ -609,7 +609,7 @@ ERL_NIF_TERM path_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		y_term = enif_make_double(env, pt.y);
 		break;
 
-	case BL_PATH_CMD_ON: // line-to
+	case BL_PATH_CMD_LINE: // line-to
 		cmd_term = enif_make_atom(env, "line_to");
 		x_term = enif_make_double(env, pt.x);
 		y_term = enif_make_double(env, pt.y);
@@ -631,13 +631,6 @@ ERL_NIF_TERM path_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		cmd_term = enif_make_atom(env, "cubic_to");
 		x_term = enif_make_double(env, pt.x);
 		y_term = enif_make_double(env, pt.y);
-		break;
-
-	case BL_PATH_CMD_WEIGHT:
-		cmd_term = enif_make_atom(env, "weight");
-		x_term = enif_make_double(env, pt.x);
-		//y term has no meaning here, Blend2D sets it NaN
-		y_term = enif_make_double(env, 0.0);
 		break;
 
 	case BL_PATH_CMD_CLOSE: {
@@ -767,7 +760,7 @@ ERL_NIF_TERM path_add_box(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	BLBox box(x0, y0, x1, y1);
 	BLResult rc = extras.matrix
 	                  ? path->value.add_geometry(
-	                        BL_GEOMETRY_TYPE_BOXD, &box, &extras.matrix->value, extras.dir)
+	                        BL_GEOMETRY_TYPE_BOX_D, &box, &extras.matrix->value, extras.dir)
 	                  : path->value.add_box(box, extras.dir);
 
 	if(rc != BL_SUCCESS)
@@ -801,7 +794,7 @@ ERL_NIF_TERM path_add_rect(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	BLRect rect(x, y, w, h);
 	BLResult rc = extras.matrix
 	                  ? path->value.add_geometry(
-	                        BL_GEOMETRY_TYPE_RECTD, &rect, &extras.matrix->value, extras.dir)
+	                        BL_GEOMETRY_TYPE_RECT_D, &rect, &extras.matrix->value, extras.dir)
 	                  : path->value.add_rect(rect, extras.dir);
 
 	if(rc != BL_SUCCESS)
@@ -1540,12 +1533,10 @@ ERL_NIF_TERM path_translate(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 }
 
 // path_transform(path, matrix)
-// path_transform(path, {start, end} | %Range{}, matrix)
 ERL_NIF_TERM path_transform(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	if(argc != 2 && argc != 3) {
+	if(argc != 2)
 		return enif_make_badarg(env);
-	}
 
 	auto path = NifResource<Path>::get(env, argv[0]);
 	if(path == nullptr) {
@@ -1553,30 +1544,14 @@ ERL_NIF_TERM path_transform(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	}
 
 	const Matrix2D* matrix = nullptr;
-	if(argc == 2) {
-		matrix = NifResource<Matrix2D>::get(env, argv[1]);
-	}
-	else {
-		matrix = NifResource<Matrix2D>::get(env, argv[2]);
-	}
+
+	matrix = NifResource<Matrix2D>::get(env, argv[1]);
 
 	if(matrix == nullptr) {
 		return make_result_error(env, "path_transform_invalid_matrix");
 	}
 
-	BLResult r;
-
-	if(argc == 2) {
-		r = path->value.transform(matrix->value);
-	}
-	else {
-		BLRange range;
-		if(!parse_bl_range(env, argv[1], &range)) {
-			return make_result_error(env, "path_transform_invalid_range");
-		}
-
-		r = path->value.transform(range, matrix->value);
-	}
+	BLResult r = path->value.transform(matrix->value);
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "path_transform_failed");

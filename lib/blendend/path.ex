@@ -603,32 +603,11 @@ defmodule Blendend.Path do
   def transform(path, matrix), do: Native.path_transform(path, matrix)
 
   @doc """
-  Applies an affine transform `matrix` only to the vertices within `range`.
-
-  `range` accepts a two-tuple `{start, stop}` (zero-based, stop exclusive)
-  or an Elixir `Range`.
-  """
-  @spec transform(t(), Range.t() | {non_neg_integer(), non_neg_integer()}, Matrix2D.t()) ::
-          :ok | {:error, term()}
-  def transform(path, range, matrix), do: Native.path_transform(path, range, matrix)
-
-  @doc """
   Same as `transform/2`, but returns the path .
   """
   @spec transform!(t(), Matrix2D.t()) :: t()
   def transform!(path, matrix) do
     case transform(path, matrix) do
-      :ok -> path
-      {:error, reason} -> raise Error.new(:path_transform, reason)
-    end
-  end
-
-  @doc """
-  Same as `transform/3`, but returns the path .
-  """
-  @spec transform!(t(), Range.t() | {non_neg_integer(), non_neg_integer()}, Matrix2D.t()) :: t()
-  def transform!(path, range, matrix) do
-    case transform(path, range, matrix) do
       :ok -> path
       {:error, reason} -> raise Error.new(:path_transform, reason)
     end
