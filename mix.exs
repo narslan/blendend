@@ -2,7 +2,7 @@ defmodule Blendend.MixProject do
   use Mix.Project
 
   @github_url "https://github.com/narslan/blendend/releases/download"
-  @version "0.3.6"
+  @version "0.3.7"
   def project do
     [
       app: :blendend,
@@ -57,7 +57,7 @@ defmodule Blendend.MixProject do
       {:ex_doc, "~> 0.39", only: :dev, runtime: false, warn_if_outdated: true},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:elixir_make, "~> 0.9", runtime: false},
-      {:cc_precompiler, "~> 0.1", optional: true, runtime: false}
+      {:cc_precompiler, "~> 0.1", runtime: false}
     ]
   end
 

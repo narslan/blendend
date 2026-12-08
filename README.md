@@ -19,8 +19,6 @@ The project is still evolving.
 
 ## Requirements
 
-## Requirements
-
 Precompiled NIF binaries are provided for common Linux and macOS targets.
 
 ## Install in your project
