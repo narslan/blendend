@@ -25,8 +25,18 @@ defmodule Blendend.MixProject do
             "aarch64-linux-gnu" => "aarch64-linux-gnu-"
           },
           {:unix, :darwin} => %{
-            "x86_64-apple-darwin" => "x86_64-apple-darwin-",
-            "aarch64-apple-darwin" => "aarch64-apple-darwin-"
+            "x86_64-apple-darwin" => {
+              "gcc",
+              "g++",
+              "<%= cc %> -arch x86_64",
+              "<%= cxx %> -arch x86_64"
+            },
+            "aarch64-apple-darwin" => {
+              "gcc",
+              "g++",
+              "<%= cc %> -arch arm64",
+              "<%= cxx %> -arch arm64"
+            }
           }
         }
       ],
