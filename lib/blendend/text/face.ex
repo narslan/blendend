@@ -130,4 +130,38 @@ defmodule Blendend.Text.Face do
       {:error, reason} -> raise Error.new(:face_get_feature_tags, reason)
     end
   end
+
+  @doc """
+  Checks whether the font `face` provides a glyph for the given Unicode codepoint
+  or string's first codepoint.
+
+  Accepts either a non-negative integer Unicode codepoint (e.g., `?c` or `0x51E4`)
+  or a UTF-8 binary, in which case the first Unicode scalar value is checked.
+  Returns `false` for an empty string or unsupported codepoint.
+
+  ## Examples
+
+      iex> alias Blendend.Text.Face
+      iex> {:ok, face} = Face.load("priv/fonts/Alegreya-Regular.otf")
+      iex> Face.has_glyph?(face, "c")
+      true
+      iex> Face.has_glyph?(face, "ü")
+      true
+      iex> Face.has_glyph?(face, "凤")
+      false
+      iex> Face.has_glyph?(face, 100)
+      true
+      iex> Face.has_glyph?(face, 3000)
+      false
+  """
+  @spec has_glyph?(t(), non_neg_integer() | String.t()) :: boolean()
+  def has_glyph?(face, cp) when is_integer(cp) and cp >= 0 do
+    Native.face_has_glyph(face, cp)
+  end
+
+  def has_glyph?(_face, ""), do: false
+
+  def has_glyph?(face, <<cp::utf8, _::binary>>) do
+    Native.face_has_glyph(face, cp)
+  end
 end

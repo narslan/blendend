@@ -353,6 +353,7 @@ defmodule Blendend.Native do
   def face_load(_path), do: :erlang.nif_error(:nif_not_loaded)
   def face_design_metrics(_face), do: :erlang.nif_error(:nif_not_loaded)
   def face_get_feature_tags(_face), do: :erlang.nif_error(:nif_not_loaded)
+  def face_has_glyph(_face, _cp), do: :erlang.nif_error(:nif_not_loaded)
 
   def font_create(_face, _size), do: :erlang.nif_error(:nif_not_loaded)
   def font_create_with_features(_face, _size, _features), do: :erlang.nif_error(:nif_not_loaded)
