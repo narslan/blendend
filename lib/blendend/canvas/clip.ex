@@ -17,11 +17,11 @@ defmodule Blendend.Canvas.Clip do
         Canvas.save_state!(canvas)
         Clip.to_rect!(canvas, 40, 30, 160, 100)
 
-        clear color: rgb(235, 235, 235)
+        clear(fill: rgb(235, 235, 235))
         rect 0, 0, 240, 160, fill: rgb(255, 120, 120)
 
         Canvas.restore_state!(canvas)
-        rect 30, 20, 180, 120, stroke: Color.rgb!(40, 40, 40)
+        rect 30, 20, 180, 120, stroke: rgb(40, 40, 40)
       end
 
   The red fill is clipped to the 160×100 window, while the stroked outline is

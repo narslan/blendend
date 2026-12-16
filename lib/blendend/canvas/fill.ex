@@ -72,7 +72,8 @@ defmodule Blendend.Canvas.Fill do
 
   ## Examples
 
-      alias Blendend.{Canvas, Path, Style}
+      alias Blendend.{Canvas, Path}
+      alias Blendend.Style.Color
       alias Blendend.Canvas.Fill
       canvas = Canvas.new!(200, 200)
       path =
@@ -83,7 +84,7 @@ defmodule Blendend.Canvas.Fill do
         |> Path.close!()
       :ok =
         Fill.path(canvas, path,
-          fill: Style.color(255, 0, 0),
+          fill: Color.rgb!(255, 0, 0),
           alpha: 0.9,
           comp_op: :src_over)
 
@@ -478,7 +479,7 @@ defmodule Blendend.Canvas.Fill do
   Draws the text with its origin at `(x, y)` in the current canvas transform.
 
   `opts` is the same style keyword list used by `path/3` (for example
-  `:color`, `:gradient`, `:alpha`, `:comp_op`).
+  `:fill`, `:gradient`, `:alpha`, `:comp_op`).
 
   On success, returns `:ok`.
 

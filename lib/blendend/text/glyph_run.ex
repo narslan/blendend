@@ -8,7 +8,7 @@ defmodule Blendend.Text.GlyphRun do
     * initialize a `GlyphBuffer` with UTF-8 text via `GlyphBuffer.new/1`,
     * shape it with `Blendend.Text.Font.shape/2`,
     * construct a `GlyphRun` from that buffer with `GlyphRun.new/1`,
-    * render it with `fill/6` or `stroke/6`, or outline it.
+    * render it with `fill/6` or `stroke/6`.
   """
 
   @opaque t :: reference()
@@ -58,7 +58,7 @@ defmodule Blendend.Text.GlyphRun do
   is drawn with its origin at `(x0, y0)` in the current canvas transform.
 
   `opts` is a style keyword list and supports the same options as
-  `Blendend.Canvas.Fill.path/3` (for example `:color`, `:gradient`,
+  `Blendend.Canvas.Fill.path/3` (for example `:fill`, `:gradient`,
   `:alpha`, `:comp_op`, etc.).
 
   On success, returns `:ok`.
@@ -79,24 +79,23 @@ defmodule Blendend.Text.GlyphRun do
 
   ## Examples
 
-      alias Blendend.Text.{Face, Font, GlyphBuffer, GlyphRun}
+      alias Blendend.Text.{Face, Font, GlyphRun}
       alias Blendend.{Canvas, Style}
+      alias Blendend.Text
 
       face = Face.load!("priv/fonts/Alegreya-Regular.otf")
       font = Font.create!(face, 42.0)
       canvas = Canvas.new!(800, 200)
-
-      gb = GlyphBuffer.new!("Hello glyphs")
-      Font.shape!(font, gb)
-      run = GlyphRun.new!(gb)
-
-      Canvas.fill_glyph_run!(
+      color = Style.Color.rgb(240, 240, 240)
+      gr = Text.shape!("Hello glyphs")
+      
+      GlyphRun.fill!(
         canvas,
         font,
         100.0,
         120.0,
         run,
-        color: Style.color(240, 240, 240)
+        fill: color
       )
   """
   @spec fill!(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::
@@ -115,8 +114,8 @@ defmodule Blendend.Text.GlyphRun do
   is stroked with its origin at `(x0, y0)` in the current canvas transform.
 
   `opts` is a style keyword list and supports the same options as
-  `Blendend.Canvas.Stroke.path/3` (for example `:stroke_color`,
-  `:stroke_width`, `:stroke_cap`, `:stroke_line_join`, `:comp_op`, etc.).
+  `Blendend.Canvas.Stroke.path/3` (`:stroke`,
+  `:width`, `:cap`, `:line_join`, `:comp_op`, etc.).
 
   On success, returns `:ok`.
 
@@ -144,9 +143,9 @@ defmodule Blendend.Text.GlyphRun do
         100.0,
         120.0,
         run,
-        stroke_color: Style.color(80, 220, 255),
-        stroke_width: 2.0,
-        stroke_cap: :round
+        stroke: Color.rgb(80, 220, 255),
+        width: 2.0,
+        cap: :round
       )
   """
   @spec stroke!(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::

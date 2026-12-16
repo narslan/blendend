@@ -40,7 +40,6 @@ defmodule Blendend.Canvas.Stroke do
       - stroke brush (solid color), from `Blendend.Style.Color.*`
       – gradient stroke brush, from `Blendend.Style.Gradient.*`
       – pattern stroke brush, from `Blendend.Style.Pattern.create/1`
-      (default is black color)
     * `:width` – stroke width as a float (default: 1.0)
     * `:cap` – cap style at both ends, or `:start_cap` / `:end_cap` to set independently:
 
@@ -65,7 +64,8 @@ defmodule Blendend.Canvas.Stroke do
 
   ## Examples
 
-      alias Blendend.{Canvas, Path, Style}
+      alias Blendend.{Canvas, Path}
+      alias Blendend.Style.Color
       alias Blendend.Canvas.Stroke
 
       canvas = Canvas.new!(200, 200)
@@ -77,7 +77,7 @@ defmodule Blendend.Canvas.Stroke do
 
       :ok =
         Stroke.path(canvas, path,
-          stroke_color: Style.color(0, 0, 0),
+          stroke: Color.rgb!(0, 0, 0),
           width: 2.0,
           cap: :round
         )
@@ -551,7 +551,7 @@ defmodule Blendend.Canvas.Stroke do
   Draws the text with its origin at `(x, y)`.
 
   `opts` reuses the same stroke options as `path/3`
-  (`:stroke_color`, `:stroke_width`, etc.).
+  (`:stroke`, `:stroke`, etc.).
 
   On success, returns `:ok`.
 
