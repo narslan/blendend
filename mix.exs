@@ -2,7 +2,7 @@ defmodule Blendend.MixProject do
   use Mix.Project
 
   @github_url "https://github.com/narslan/blendend/releases/download"
-  @version "0.3.9"
+  @version "0.4.0"
   def project do
     [
       app: :blendend,
@@ -73,8 +73,7 @@ defmodule Blendend.MixProject do
 
   defp package do
     [
-      files:
-        ~w(lib c_src priv/fonts docs/images notebooks Makefile mix.exs checksum.exs README.md LICENSE),
+      files: ~w(lib c_src priv/fonts notebooks Makefile mix.exs checksum.exs README.md LICENSE),
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/narslan/blendend"}
     ]

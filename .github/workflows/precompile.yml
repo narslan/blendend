@@ -53,10 +53,13 @@ jobs:
           mix deps.get
 
       - name: Compile dependencies
+        env:
+          MIX_ENV: prod
         run: mix deps.compile
 
       - name: Precompile NIF archive
         env:
+          MIX_ENV: prod
           BLENDEND_BUILD: '1'
           ELIXIR_MAKE_CACHE_DIR: ${{ github.workspace }}/cache
         run: |

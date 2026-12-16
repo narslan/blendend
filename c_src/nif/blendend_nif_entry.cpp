@@ -437,6 +437,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(fill_glyph_run, 6, 0) \
 	X(stroke_glyph_run, 5, 0) \
 	X(stroke_glyph_run, 6, 0) \
+	X(glyph_run_new, 1, 0) \
 	X(glyph_run_info, 1, 0) \
 	X(glyph_run_inspect, 1, 0) \
 	X(glyph_run_slice, 3, 0)

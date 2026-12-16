@@ -2,7 +2,6 @@ PRIV_DIR := $(MIX_APP_PATH)/priv
 NIF_PATH := $(PRIV_DIR)/blendend.so
 C_SRC := $(shell pwd)/c_src
 SOURCES := $(wildcard $(C_SRC)/*.cpp $(C_SRC)/*/*.cpp)
-JOBS ?= 2
 
 BLEND2D_REPO := https://github.com/blend2d/blend2d.git
 BLEND2D_REV  := 58ca9460b4138af6e793184682e9324e0a8053b2
@@ -29,10 +28,13 @@ endif
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
+	JOBS ?= $(shell sysctl -n hw.ncpu)
   CPPFLAGS += -undefined dynamic_lookup -flat_namespace
 else
+	JOBS ?= $(shell nproc)
   LDFLAGS += -ldl -lm -lrt
 endif
+
 
 all: $(NIF_PATH)
 	@ echo > /dev/null
