@@ -384,8 +384,8 @@ defmodule Blendend.Native do
   def canvas_stroke_utf8_text(_canvas, _font, _x, _y, _text, _opts),
     do: :erlang.nif_error(:nif_not_loaded)
 
-  def glyph_buffer_new(), do: :erlang.nif_error(:nif_not_loaded)
-  def glyph_buffer_set_utf8_text(_gb, _text), do: :erlang.nif_error(:nif_not_loaded)
+  def glyph_buffer_new(_text), do: :erlang.nif_error(:nif_not_loaded)
+
   def glyph_run_new(_gb), do: :erlang.nif_error(:nif_not_loaded)
 
   def fill_glyph_run(_c, _font, _x, _y, _glyph_run),

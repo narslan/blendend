@@ -5,22 +5,40 @@ defmodule Blendend.Text.GlyphRun do
 
   Typical flow:
 
-    * put UTF-8 text into a `GlyphBuffer`,
-    * call `Blendend.Text.Font.shape/2`,
+    * initialize a `GlyphBuffer` with UTF-8 text via `GlyphBuffer.new/1`,
+    * shape it with `Blendend.Text.Font.shape/2`,
     * construct a `GlyphRun` from that buffer with `GlyphRun.new/1`,
     * render it with `fill/6` or `stroke/6`, or outline it.
-
   """
 
   @opaque t :: reference()
 
   alias Blendend.Native
   alias Blendend.Error
-  alias Blendend.Text.GlyphBuffer
+  alias Blendend.Canvas
+  alias Blendend.Text.{Font, GlyphBuffer}
 
+  # ===========================================================================
+  # Creation
+  # ===========================================================================
+
+  @doc """
+  Creates a glyph run view from a shaped `GlyphBuffer`.
+
+  On success, returns `{:ok, glyph_run}`.
+
+  On failure, returns `{:error, reason}`.
+  """
   @spec new(GlyphBuffer.t()) :: {:ok, t()} | {:error, term()}
   def new(gb), do: Native.glyph_run_new(gb)
 
+  @doc """
+  Same as `new/1`, but returns the glyph run directly.
+
+  On success, returns `glyph_run`.
+
+  On failure, raises `Blendend.Error`.
+  """
   @spec new!(GlyphBuffer.t()) :: t()
   def new!(gb) do
     case new(gb) do
@@ -28,6 +46,10 @@ defmodule Blendend.Text.GlyphRun do
       {:error, reason} -> raise Error.new(:glyph_run_new, reason)
     end
   end
+
+  # ===========================================================================
+  # Drawing
+  # ===========================================================================
 
   @doc """
   Fills the glyph run on `canvas` using the given `font`.
@@ -43,42 +65,33 @@ defmodule Blendend.Text.GlyphRun do
 
   On failure, returns `{:error, reason}`.
   """
-  @spec fill(
-          Blendend.Canvas.t(),
-          Blendend.Text.Font.t(),
-          number(),
-          number(),
-          t(),
-          keyword()
-        ) :: :ok | {:error, term()}
+  @spec fill(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::
+          :ok | {:error, term()}
   def fill(canvas, font, x0, y0, glyph_run, opts \\ []),
     do: Native.fill_glyph_run(canvas, font, x0 * 1.0, y0 * 1.0, glyph_run, opts)
 
   @doc """
-  Same as `fill/6`, but returns the canvas and raises on error.
+  Same as `fill/6`, but returns `canvas` on success and raises on error.
 
   On success, returns `canvas`.
 
   On failure, raises `Blendend.Error`.
 
-  This is the typical end of the manual glyph pipeline:
+  ## Examples
 
       alias Blendend.Text.{Face, Font, GlyphBuffer, GlyphRun}
-      alias Blendend.{Canvas, Style, Matrix2D}
+      alias Blendend.{Canvas, Style}
 
       face = Face.load!("priv/fonts/Alegreya-Regular.otf")
       font = Font.create!(face, 42.0)
       canvas = Canvas.new!(800, 200)
 
-      gb =
-        GlyphBuffer.new!()
-        |> GlyphBuffer.set_utf8_text!("Hello glyphs")
-        |> Font.shape!(font)
-
+      gb = GlyphBuffer.new!("Hello glyphs")
+      Font.shape!(font, gb)
       run = GlyphRun.new!(gb)
 
-      canvas
-      |> GlyphRun.fill!(
+      Canvas.fill_glyph_run!(
+        canvas,
         font,
         100.0,
         120.0,
@@ -86,14 +99,8 @@ defmodule Blendend.Text.GlyphRun do
         color: Style.color(240, 240, 240)
       )
   """
-  @spec fill!(
-          Blendend.Canvas.t(),
-          Blendend.Text.Font.t(),
-          number(),
-          number(),
-          t(),
-          keyword()
-        ) :: Blendend.Canvas.t()
+  @spec fill!(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::
+          Canvas.t()
   def fill!(canvas, font, x0, y0, glyph_run, opts \\ []) do
     case fill(canvas, font, x0, y0, glyph_run, opts) do
       :ok -> canvas
@@ -115,30 +122,24 @@ defmodule Blendend.Text.GlyphRun do
 
   On failure, returns `{:error, reason}`.
   """
-  @spec stroke(
-          Blendend.Canvas.t(),
-          Blendend.Text.Font.t(),
-          number(),
-          number(),
-          t(),
-          keyword()
-        ) :: :ok | {:error, term()}
+  @spec stroke(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::
+          :ok | {:error, term()}
   def stroke(canvas, font, x0, y0, glyph_run, opts \\ []),
     do: Native.stroke_glyph_run(canvas, font, x0 * 1.0, y0 * 1.0, glyph_run, opts)
 
   @doc """
-  Same as `stroke/6`, but returns the canvas and raises on error.
+  Same as `stroke/6`, but returns `canvas` on success and raises on error.
 
   On success, returns `canvas`.
 
   On failure, raises `Blendend.Error`.
 
-  Example, continuing the manual glyph pipeline:
+  ## Examples
 
       run = GlyphRun.new!(gb)
 
-      canvas
-      |> GlyphRun.stroke!(
+      GlyphRun.stroke!(
+        canvas,
         font,
         100.0,
         120.0,
@@ -148,14 +149,8 @@ defmodule Blendend.Text.GlyphRun do
         stroke_cap: :round
       )
   """
-  @spec stroke!(
-          Blendend.Canvas.t(),
-          Blendend.Text.Font.t(),
-          number(),
-          number(),
-          t(),
-          keyword()
-        ) :: Blendend.Canvas.t()
+  @spec stroke!(Canvas.t(), Font.t(), number(), number(), t(), keyword()) ::
+          Canvas.t()
   def stroke!(canvas, font, x0, y0, glyph_run, opts \\ []) do
     case stroke(canvas, font, x0, y0, glyph_run, opts) do
       :ok -> canvas
@@ -164,7 +159,7 @@ defmodule Blendend.Text.GlyphRun do
   end
 
   # ===========================================================================
-  # Introspection
+  # Introspection & Slicing
   # ===========================================================================
 
   @doc """
@@ -177,10 +172,21 @@ defmodule Blendend.Text.GlyphRun do
     * `:glyph_advance` – byte stride between glyph ids
     * `:placement_advance` – byte stride between placements
     * `:flags` – `BLGlyphRunFlags` bitmask
+
+  On success, returns `{:ok, map}`.
+
+  On failure, returns `{:error, reason}`.
   """
   @spec info(t()) :: {:ok, map()} | {:error, term()}
   def info(run), do: Native.glyph_run_info(run)
 
+  @doc """
+  Same as `info/1`, but returns the info map directly.
+
+  On success, returns `map`.
+
+  On failure, raises `Blendend.Error`.
+  """
   @spec info!(t()) :: map()
   def info!(run) do
     case info(run) do
@@ -202,11 +208,20 @@ defmodule Blendend.Text.GlyphRun do
     * `{ax, ay}` – pen advance in design units
     * `{px, py}` – placement offset in design units
 
-  Returned as `{:ok, list}` or `{:error, reason}`.
+  On success, returns `{:ok, list}`.
+
+  On failure, returns `{:error, reason}`.
   """
   @spec inspect_run(t()) :: {:ok, list()} | {:error, term()}
   def inspect_run(run), do: Native.glyph_run_inspect(run)
 
+  @doc """
+  Same as `inspect_run/1`, but returns the list directly.
+
+  On success, returns `list`.
+
+  On failure, raises `Blendend.Error`.
+  """
   @spec inspect_run!(t()) :: list()
   def inspect_run!(run) do
     case inspect_run(run) do
@@ -219,13 +234,22 @@ defmodule Blendend.Text.GlyphRun do
   Returns a view of the glyph run from `start` (0-based glyph index)
   spanning `count` glyphs. Shares the underlying `GlyphBuffer`.
 
-  On success returns `{:ok, glyph_run}`.
+  On success, returns `{:ok, glyph_run}`.
+
+  On failure, returns `{:error, reason}`.
   """
   @spec slice(t(), non_neg_integer(), non_neg_integer()) ::
           {:ok, t()} | {:error, term()}
   def slice(run, start, count),
     do: Native.glyph_run_slice(run, start, count)
 
+  @doc """
+  Same as `slice/3`, but returns the sliced glyph run directly.
+
+  On success, returns `glyph_run`.
+
+  On failure, raises `Blendend.Error`.
+  """
   @spec slice!(t(), non_neg_integer(), non_neg_integer()) :: t()
   def slice!(run, start, count) do
     case slice(run, start, count) do

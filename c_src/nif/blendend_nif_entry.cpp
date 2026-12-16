@@ -230,7 +230,6 @@ MAKE_TERM(font_get_glyph_bounds)
 MAKE_TERM(font_get_feature_settings)
 
 MAKE_TERM(glyph_buffer_new)
-MAKE_TERM(glyph_buffer_set_utf8_text)
 MAKE_TERM(glyph_run_new)
 MAKE_TERM(glyph_run_info)
 MAKE_TERM(glyph_run_inspect)
@@ -433,9 +432,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_fill_utf8_text, 6, 0) \
 	X(canvas_stroke_utf8_text, 5, 0) \
 	X(canvas_stroke_utf8_text, 6, 0) \
-	X(glyph_buffer_new, 0, 0) \
-	X(glyph_run_new, 1, 0) \
-	X(glyph_buffer_set_utf8_text, 2, 0) \
+	X(glyph_buffer_new, 1, 0) \
 	X(fill_glyph_run, 5, 0) \
 	X(fill_glyph_run, 6, 0) \
 	X(stroke_glyph_run, 5, 0) \

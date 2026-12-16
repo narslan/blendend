@@ -1,19 +1,19 @@
 defmodule Blendend.Text.Face do
   @moduledoc """
   A face represents a loaded font family from a TTF/OTF file.
-  Typical workflow looks like:
+
+  Typical workflow:
 
     * load a face from disk,
-    * create a `Blendend.Text.Font` from it for actual drawing.
-    * inspect its metadata / metrics / coverage.
-  Examples:
-      ```elixir
+    * create a `Blendend.Text.Font` from it for actual drawing,
+    * inspect its metadata, metrics, or glyph coverage.
+
+  ## Examples
+
       alias Blendend.Text.{Face, Font}
 
-      face  = Face.load!("priv/fonts/Alegreya-Regular.otf")  
-      font  = Font.create!(face, 48.0)
-
-      ```
+      face = Face.load!("priv/fonts/Alegreya-Regular.otf")
+      font = Font.create!(face, 48.0)
   """
 
   alias Blendend.Native
@@ -30,29 +30,27 @@ defmodule Blendend.Text.Face do
   """
   @spec load(String.t()) :: {:ok, t()} | {:error, term()}
   def load(path) when is_binary(path) do
-    with {:ok, bin} <- File.read(path) |> map_file_error(path) do
-      Native.face_load(bin)
+    case File.read(path) do
+      {:ok, bin} -> Native.face_load(bin)
+      {:error, :enoent} -> {:error, {:enoent, path}}
+      {:error, reason} -> {:error, reason}
     end
   end
 
   @doc """
-  Same as `load/1`, but raises on failure.
+  Same as `load/1`, but returns the face directly.
 
-  On success, returns the face.
+  On success, returns `face`.
 
   On failure, raises `Blendend.Error`.
   """
-  @spec load!(binary()) :: t()
+  @spec load!(String.t()) :: t()
   def load!(path) do
     case load(path) do
       {:ok, face} -> face
       {:error, reason} -> raise Error.new(:face_load, reason)
     end
   end
-
-  defp map_file_error({:ok, bin}, _path), do: {:ok, bin}
-  defp map_file_error({:error, :enoent}, path), do: {:error, {:enoent, path}}
-  defp map_file_error({:error, reason}, _path), do: {:error, reason}
 
   @doc """
   Returns design-space metrics for the face.
@@ -61,23 +59,23 @@ defmodule Blendend.Text.Face do
 
   On failure, returns `{:error, reason}`.
 
-  Examples: 
-      
+  ## Examples
+
       alias Blendend.Text.Face
-      {:ok, face}  = Face.load("priv/fonts/Alegreya-Regular.otf")
+      {:ok, face} = Face.load("priv/fonts/Alegreya-Regular.otf")
       Face.design_metrics!(face)
-      > %{
-        "ascent" => 1016,
-        "cap_height" => 637,
-        "descent" => 345,
-        "h_min_lsb" => -395,
-        "h_min_tsb" => -214,
-        "line_gap" => 0,
-        "units_per_em" => 1000,
-        "v_ascent" => 1016,
-        "v_descent" => 345,
-        "x_height" => 452
-        }
+      #=> %{
+      #=>   "ascent" => 1016,
+      #=>   "cap_height" => 637,
+      #=>   "descent" => 345,
+      #=>   "h_min_lsb" => -395,
+      #=>   "h_min_tsb" => -214,
+      #=>   "line_gap" => 0,
+      #=>   "units_per_em" => 1000,
+      #=>   "v_ascent" => 1016,
+      #=>   "v_descent" => 345,
+      #=>   "x_height" => 452
+      #=> }
   """
   @spec design_metrics(t()) :: {:ok, map()} | {:error, term()}
   def design_metrics(face), do: Native.face_design_metrics(face)
@@ -85,7 +83,7 @@ defmodule Blendend.Text.Face do
   @doc """
   Same as `design_metrics/1`, but returns the metrics map directly.
 
-  On success, returns map.
+  On success, returns `map`.
 
   On failure, raises `Blendend.Error`.
   """
@@ -106,7 +104,7 @@ defmodule Blendend.Text.Face do
 
   On failure, returns `{:error, reason}`.
   """
-  @spec feature_tags(t()) :: {:ok, list()} | {:error, term()}
+  @spec feature_tags(t()) :: {:ok, [String.t()]} | {:error, term()}
   def feature_tags(face), do: Native.face_get_feature_tags(face)
 
   @doc """
@@ -116,14 +114,13 @@ defmodule Blendend.Text.Face do
 
   On failure, raises `Blendend.Error`.
 
+  ## Examples
 
-  Examples: 
-
-      face  = Face.load!("priv/fonts/Alegreya-Regular.otf")
+      face = Face.load!("priv/fonts/Alegreya-Regular.otf")
       Face.feature_tags!(face)
-      > ["tnum", "sups", "subs", ...]
+      #=> ["tnum", "sups", "subs", ...]
   """
-  @spec feature_tags!(t()) :: list()
+  @spec feature_tags!(t()) :: [String.t()]
   def feature_tags!(face) do
     case feature_tags(face) do
       {:ok, tags} -> tags
@@ -137,7 +134,7 @@ defmodule Blendend.Text.Face do
 
   Accepts either a non-negative integer Unicode codepoint (e.g., `?c` or `0x51E4`)
   or a UTF-8 binary, in which case the first Unicode scalar value is checked.
-  Returns `false` for an empty string or unsupported codepoint.
+  Returns `false` for an empty string, invalid UTF-8 binary, or unsupported codepoint.
 
   ## Examples
 
@@ -159,9 +156,9 @@ defmodule Blendend.Text.Face do
     Native.face_has_glyph(face, cp)
   end
 
-  def has_glyph?(_face, ""), do: false
-
   def has_glyph?(face, <<cp::utf8, _::binary>>) do
     Native.face_has_glyph(face, cp)
   end
+
+  def has_glyph?(_face, bin) when is_binary(bin), do: false
 end

@@ -2,7 +2,7 @@ PRIV_DIR := $(MIX_APP_PATH)/priv
 NIF_PATH := $(PRIV_DIR)/blendend.so
 C_SRC := $(shell pwd)/c_src
 SOURCES := $(wildcard $(C_SRC)/*.cpp $(C_SRC)/*/*.cpp)
-JOBS ?= 2
+JOBS ?= 12
 
 BLEND2D_REPO := https://github.com/blend2d/blend2d.git
 BLEND2D_REV  := 58ca9460b4138af6e793184682e9324e0a8053b2

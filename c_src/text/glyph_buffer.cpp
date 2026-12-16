@@ -5,32 +5,28 @@
 #include "erl_nif.h"
 #include <blend2d/blend2d.h>
 
-ERL_NIF_TERM glyph_buffer_new(ErlNifEnv* env,
-                              [[maybe_unused]] int argc,
-                              [[maybe_unused]] const ERL_NIF_TERM argv[])
+ERL_NIF_TERM glyph_buffer_new(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-  auto res = NifResource<GlyphBuffer>::alloc();
-  return make_result_ok(env, NifResource<GlyphBuffer>::make(env, res));
-}
-
-ERL_NIF_TERM glyph_buffer_set_utf8_text(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
-{
-  if(argc != 2) {
-    return enif_make_badarg(env);
-  }
-
-  auto gb = NifResource<GlyphBuffer>::get(env, argv[0]);
-  if(gb == nullptr) {
+  if(argc != 1) {
     return enif_make_badarg(env);
   }
 
   ErlNifBinary bin;
-  if(!enif_inspect_binary(env, argv[1], &bin)) {
+  if(!enif_inspect_binary(env, argv[0], &bin)) {
     return enif_make_badarg(env);
   }
 
-  const char* text = reinterpret_cast<const char*>(bin.data);
-  gb->value.set_utf8_text(text, bin.size);
-  return enif_make_atom(env, "ok");
-}
+  auto res = NifResource<GlyphBuffer>::alloc();
+  if(res == nullptr) {
+    return make_result_error(env, "alloc_failed");
+  }
 
+  const char* text = reinterpret_cast<const char*>(bin.data);
+  BLResult result = res->value.set_utf8_text(text, bin.size);
+  if(result != BL_SUCCESS) {
+    enif_release_resource(res);
+    return make_result_error(env, "set_utf8_text_failed");
+  }
+
+  return make_result_ok(env, NifResource<GlyphBuffer>::make(env, res));
+}
