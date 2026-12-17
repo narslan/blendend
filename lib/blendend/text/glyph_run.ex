@@ -86,7 +86,7 @@ defmodule Blendend.Text.GlyphRun do
       face = Face.load!("priv/fonts/Alegreya-Regular.otf")
       font = Font.create!(face, 42.0)
       canvas = Canvas.new!(800, 200)
-      color = Style.Color.rgb(240, 240, 240)
+      color = Style.Color.rgb!(240, 240, 240)
       gr = Text.shape!("Hello glyphs")
       
       GlyphRun.fill!(
