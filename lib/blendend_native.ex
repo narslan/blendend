@@ -400,7 +400,6 @@ defmodule Blendend.Native do
   def stroke_glyph_run(_c, _font, _x, _y, _glyph_run, _opts),
     do: :erlang.nif_error(:nif_not_loaded)
 
-  def glyph_run_info(_gb), do: :erlang.nif_error(:nif_not_loaded)
   def glyph_run_inspect(_gb), do: :erlang.nif_error(:nif_not_loaded)
   def glyph_run_slice(_gb, _start, _count), do: :erlang.nif_error(:nif_not_loaded)
 end

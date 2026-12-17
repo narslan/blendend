@@ -55,7 +55,7 @@ defmodule Blendend.Text.GlyphRun do
   Fills the glyph run on `canvas` using the given `font`.
 
   The glyphs in `glyph_run` are taken as already shaped for `font`. The run
-  is drawn with its origin at `(x0, y0)` in the current canvas transform.
+  is drawn with its origin at `(x0, y0)`.
 
   `opts` is a style keyword list and supports the same options as
   `Blendend.Canvas.Fill.path/3` (for example `:fill`, `:gradient`,
@@ -111,7 +111,7 @@ defmodule Blendend.Text.GlyphRun do
   Strokes the glyph run on `canvas` using the given `font`.
 
   The glyphs in `glyph_run` are taken as already shaped for `font`. The run
-  is stroked with its origin at `(x0, y0)` in the current canvas transform.
+  is stroked with its origin at `(x0, y0)`.
 
   `opts` is a style keyword list and supports the same options as
   `Blendend.Canvas.Stroke.path/3` (`:stroke`,
@@ -160,39 +160,6 @@ defmodule Blendend.Text.GlyphRun do
   # ===========================================================================
   # Introspection & Slicing
   # ===========================================================================
-
-  @doc """
-  Returns low-level information about a glyph run.
-
-  Map keys (from the NIF) typically include:
-
-    * `:size` – number of glyphs in the run
-    * `:placement_type` – numeric `BLGlyphPlacementType`
-    * `:glyph_advance` – byte stride between glyph ids
-    * `:placement_advance` – byte stride between placements
-    * `:flags` – `BLGlyphRunFlags` bitmask
-
-  On success, returns `{:ok, map}`.
-
-  On failure, returns `{:error, reason}`.
-  """
-  @spec info(t()) :: {:ok, map()} | {:error, term()}
-  def info(run), do: Native.glyph_run_info(run)
-
-  @doc """
-  Same as `info/1`, but returns the info map directly.
-
-  On success, returns `map`.
-
-  On failure, raises `Blendend.Error`.
-  """
-  @spec info!(t()) :: map()
-  def info!(run) do
-    case info(run) do
-      {:ok, map} -> map
-      {:error, reason} -> raise Error.new(:glyph_run_info, reason)
-    end
-  end
 
   @doc """
   Returns a list describing each glyph in the run.

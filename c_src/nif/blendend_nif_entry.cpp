@@ -231,7 +231,6 @@ MAKE_TERM(font_get_feature_settings)
 
 MAKE_TERM(glyph_buffer_new)
 MAKE_TERM(glyph_run_new)
-MAKE_TERM(glyph_run_info)
 MAKE_TERM(glyph_run_inspect)
 MAKE_TERM(glyph_run_slice)
 
@@ -438,7 +437,6 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(stroke_glyph_run, 5, 0) \
 	X(stroke_glyph_run, 6, 0) \
 	X(glyph_run_new, 1, 0) \
-	X(glyph_run_info, 1, 0) \
 	X(glyph_run_inspect, 1, 0) \
 	X(glyph_run_slice, 3, 0)
 

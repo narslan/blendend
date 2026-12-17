@@ -484,8 +484,7 @@ defmodule Blendend.Canvas do
   @doc """
   Blits an image onto the canvas at the given coordinates.
 
-  This copies the pixels of `image` so its top-left lands on `{x, y}` without
-  scaling or tiling.
+  This copies the pixels of `image` so its top-left lands on `{x, y}`.
 
   ## Examples
 
@@ -621,8 +620,8 @@ defmodule Blendend.Canvas do
   @doc """
   Applies the given matrix to the canvas' user transform.
 
-  This composes the current transform with the provided `Blendend.Matrix2D.t()`,
-  using blend2d's `BLContext::applyTransform`. The canvas is mutated in-place.
+  This composes the current transform with the provided `Blendend.Matrix2D.t()`.
+  The canvas is mutated in-place.
   """
   @spec apply_transform(t(), Matrix2D.t()) :: :ok | {:error, term()}
   def apply_transform(canvas, matrix),
