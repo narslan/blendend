@@ -73,6 +73,9 @@ defmodule Blendend.Native do
   # Styles
   # ------------------------
   def color(_r, _g, _b, _a), do: :erlang.nif_error(:nif_not_loaded)
+  def color_components(_color), do: :erlang.nif_error(:nif_not_loaded)
+  def color_set_alpha(_color, _alpha), do: :erlang.nif_error(:nif_not_loaded)
+
   def gradient_linear(_x0, _y0, _x1, _y1), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_radial(_x0, _y0, _x1, _y1, _r0, _r1), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_conic(_cx, _cy, _angle), do: :erlang.nif_error(:nif_not_loaded)
@@ -80,8 +83,6 @@ defmodule Blendend.Native do
   def gradient_set_extend(_grad, _extend_mode), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_set_transform(_grad, _matrix), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_reset_transform(_grad), do: :erlang.nif_error(:nif_not_loaded)
-
-  def color_components(_color), do: :erlang.nif_error(:nif_not_loaded)
 
   def pattern_create(_img), do: :erlang.nif_error(:nif_not_loaded)
   def pattern_set_extend(_pattern, _extend_mode), do: :erlang.nif_error(:nif_not_loaded)

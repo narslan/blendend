@@ -167,6 +167,16 @@ defmodule Blendend.Draw do
   def hsv(h, s, v, a \\ 255), do: Blendend.Style.Color.from_hsv(h, s, v, a)
 
   @doc """
+  Reads or updates the alpha channel (`0..255`) of a `Blendend.Style.Color` resource.
+
+  Forms:
+    * `alpha(color)` – returns the current alpha (`0..255`), raising on error.
+    * `alpha(color, a)` – returns a new color resource with alpha set to `a` (`0..255`).
+  """
+  def alpha(color), do: Blendend.Style.Color.alpha!(color)
+  def alpha(color, a), do: Blendend.Style.Color.alpha(color, a)
+
+  @doc """
   Top–level entry point for Blendend drawings.
 
   `draw/3` and `draw/4` create a new `Blendend.Canvas`, make it the *current*

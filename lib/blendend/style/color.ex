@@ -4,7 +4,7 @@ defmodule Blendend.Style.Color do
 
   This module works with **color resources** representing RGBA colors and
   provides convenience constructors in RGB, HSL, and HSV. You can also
-  read back the RGBA components.
+  read back the RGBA components and update the alpha channel.
   """
 
   @typedoc "Opaque color resource (RGBA). Create via rgb!/4, hsl/4, hsv/4."
@@ -75,8 +75,6 @@ defmodule Blendend.Style.Color do
 
   # Based on https://en.wikipedia.org/wiki/HSL_and_HSV#HSL_to_RGB_alternative
   defp hsl_to_rgb(h_deg, s, l) do
-    # h_deg in 0..360
-    # s, l in 0.0..1.0
     a = s * min(l, 1.0 - l)
 
     k = fn n ->
@@ -112,7 +110,7 @@ defmodule Blendend.Style.Color do
   @doc """
   Creates a random `t:t/0`.
   """
-  @spec random() :: Color.t()
+  @spec random() :: t()
   def random() do
     rgb!(
       Enum.random(0..255),
@@ -139,6 +137,51 @@ defmodule Blendend.Style.Color do
     case components(color) do
       {:ok, tuple} -> tuple
       {:error, reason} -> raise Error.new(:color_components, reason)
+    end
+  end
+
+  @doc """
+  Returns the alpha channel (`0..255`) of a color resource.
+
+  On success, returns `{:ok, alpha}`.
+
+  On failure, returns `{:error, reason}`.
+  """
+  @spec alpha(t()) :: {:ok, 0..255} | {:error, term()}
+  def alpha(color) do
+    with {:ok, {_r, _g, _b, a}} <- components(color) do
+      {:ok, a}
+    end
+  end
+
+  @doc """
+  Same as `alpha/1`, but returns the alpha integer directly and raises on failure.
+  """
+  @spec alpha!(t()) :: 0..255
+  def alpha!(color) do
+    {_r, _g, _b, a} = components!(color)
+    a
+  end
+
+  @doc """
+  Returns a new color resource with the same RGB channels and alpha set to `a` (`0..255`).
+
+  On success, returns `{:ok, color}`.
+
+  On failure, returns `{:error, reason}` from the NIF.
+  """
+  @spec set_alpha(t(), 0..255) :: {:ok, t()} | {:error, term()}
+  def set_alpha(color, a), do: Native.color_set_alpha(color, a)
+
+  @doc """
+  Returns a new color resource with the same RGB channels and alpha set to `a` (`0..255`),
+  raising `Blendend.Error` on failure.
+  """
+  @spec alpha(t(), 0..255) :: t()
+  def alpha(color, a) do
+    case set_alpha(color, a) do
+      {:ok, updated} -> updated
+      {:error, reason} -> raise Error.new(:color_set_alpha, reason)
     end
   end
 

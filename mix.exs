@@ -2,7 +2,7 @@ defmodule Blendend.MixProject do
   use Mix.Project
 
   @github_url "https://github.com/narslan/blendend/releases/download"
-  @version "0.4.1"
+  @version "0.4.2"
   def project do
     [
       app: :blendend,
@@ -47,6 +47,7 @@ defmodule Blendend.MixProject do
         assets: %{"docs/images" => "docs/images"},
         extras: [
           "README.md",
+          "CHANGELOG.md",
           "notebooks/blendend_intro.livemd"
         ]
       ]
@@ -73,7 +74,8 @@ defmodule Blendend.MixProject do
 
   defp package do
     [
-      files: ~w(lib c_src priv/fonts notebooks Makefile mix.exs checksum.exs README.md LICENSE),
+      files:
+        ~w(lib c_src priv/fonts notebooks Makefile mix.exs checksum.exs README.md CHANGELOG.md LICENSE),
       licenses: ["MIT"],
       links: %{"GitHub" => "https://github.com/narslan/blendend"}
     ]
