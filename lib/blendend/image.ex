@@ -62,6 +62,21 @@ defmodule Blendend.Image do
     do: Native.image_read_from_data(bin)
 
   @doc """
+  Same as `from_data/1`, but returns the image directly.
+
+  On success, returns `image`.
+
+  On failure, raises `Blendend.Error`.
+  """
+  @spec from_data!(binary()) :: t()
+  def from_data!(bin) when is_binary(bin) do
+    case from_data(bin) do
+      {:ok, img} -> img
+      {:error, reason} -> raise Error.new(:image_from_data, reason)
+    end
+  end
+
+  @doc """
   Returns the image size in pixels.
 
   On success, returns `{:ok, {width, height}}` where dimensions are in pixels.
