@@ -1,3 +1,9 @@
+[0.4.3]
+
+Added
+
+• Blendend.Image.from_data!/1 to decode an in-memory image binary directly and raise Blendend.Error on failure.
+
 [0.4.2]
 
 Added
