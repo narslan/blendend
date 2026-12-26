@@ -114,6 +114,50 @@ struct Style {
   }
 };
 
+inline bool parse_comp_op(ErlNifEnv* env, ERL_NIF_TERM term, BLCompOp* out) {
+  char op[32];
+  if(!enif_get_atom(env, term, op, sizeof(op), ERL_NIF_UTF8))
+    return false;
+
+  static const std::unordered_map<std::string, BLCompOp> comp_map = {
+      {"src_over", BL_COMP_OP_SRC_OVER},
+      {"src_copy", BL_COMP_OP_SRC_COPY},
+      {"src_in", BL_COMP_OP_SRC_IN},
+      {"src_out", BL_COMP_OP_SRC_OUT},
+      {"src_atop", BL_COMP_OP_SRC_ATOP},
+      {"dst_over", BL_COMP_OP_DST_OVER},
+      {"dst_copy", BL_COMP_OP_DST_COPY},
+      {"dst_in", BL_COMP_OP_DST_IN},
+      {"dst_out", BL_COMP_OP_DST_OUT},
+      {"dst_atop", BL_COMP_OP_DST_ATOP},
+      {"difference", BL_COMP_OP_DIFFERENCE},
+      {"multiply", BL_COMP_OP_MULTIPLY},
+      {"screen", BL_COMP_OP_SCREEN},
+      {"overlay", BL_COMP_OP_OVERLAY},
+      {"xor", BL_COMP_OP_XOR},
+      {"clear", BL_COMP_OP_CLEAR},
+      {"plus", BL_COMP_OP_PLUS},
+      {"minus", BL_COMP_OP_MINUS},
+      {"modulate", BL_COMP_OP_MODULATE},
+      {"darken", BL_COMP_OP_DARKEN},
+      {"lighten", BL_COMP_OP_LIGHTEN},
+      {"color_dodge", BL_COMP_OP_COLOR_DODGE},
+      {"color_burn", BL_COMP_OP_COLOR_BURN},
+      {"linear_burn", BL_COMP_OP_LINEAR_BURN},
+      {"pin_light", BL_COMP_OP_PIN_LIGHT},
+      {"hard_light", BL_COMP_OP_HARD_LIGHT},
+      {"soft_light", BL_COMP_OP_SOFT_LIGHT},
+      {"exclusion", BL_COMP_OP_EXCLUSION}};
+
+  auto it = comp_map.find(std::string(op));
+  if(it == comp_map.end())
+    return false;
+
+  *out = it->second;
+  return true;
+}
+
+
 inline bool
 parse_style(ErlNifEnv* env, const ERL_NIF_TERM argv[], int argc, int opts_index, Style* out) {
   // Track whether any stroke styling was provided so we can disambiguate
@@ -307,41 +351,8 @@ parse_style(ErlNifEnv* env, const ERL_NIF_TERM argv[], int argc, int opts_index,
         ok = false;
     }
     else if(strcmp(key, "comp_op") == 0) {
-      char op[32];
-      if(enif_get_atom(env, tup[1], op, sizeof(op), ERL_NIF_UTF8)) {
-        // static map once
-        static const std::unordered_map<std::string, BLCompOp> comp_map = {
-            {"src_over", BL_COMP_OP_SRC_OVER},
-            {"src_copy", BL_COMP_OP_SRC_COPY},
-            {"src_in", BL_COMP_OP_SRC_IN},
-            {"src_out", BL_COMP_OP_SRC_OUT},
-            {"src_atop", BL_COMP_OP_SRC_ATOP},
-            {"dst_over", BL_COMP_OP_DST_OVER},
-            {"dst_copy", BL_COMP_OP_DST_COPY},
-            {"dst_in", BL_COMP_OP_DST_IN},
-            {"dst_out", BL_COMP_OP_DST_OUT},
-            {"dst_atop", BL_COMP_OP_DST_ATOP},
-            {"difference", BL_COMP_OP_DIFFERENCE},
-            {"multiply", BL_COMP_OP_MULTIPLY},
-            {"screen", BL_COMP_OP_SCREEN},
-            {"overlay", BL_COMP_OP_OVERLAY},
-            {"xor", BL_COMP_OP_XOR},
-            {"clear", BL_COMP_OP_CLEAR},
-            {"plus", BL_COMP_OP_PLUS},
-            {"minus", BL_COMP_OP_MINUS},
-            {"modulate", BL_COMP_OP_MODULATE},
-            {"darken", BL_COMP_OP_DARKEN},
-            {"lighten", BL_COMP_OP_LIGHTEN},
-            {"color_dodge", BL_COMP_OP_COLOR_DODGE},
-            {"color_burn", BL_COMP_OP_COLOR_BURN},
-            {"linear_burn", BL_COMP_OP_LINEAR_BURN},
-            {"pin_light", BL_COMP_OP_PIN_LIGHT},
-            {"hard_light", BL_COMP_OP_HARD_LIGHT},
-            {"soft_light", BL_COMP_OP_SOFT_LIGHT},
-            {"exclusion", BL_COMP_OP_EXCLUSION}};
+      if(parse_comp_op(env, tup[1], &out->comp_op)) {
         out->has_comp_op = true;
-        auto it = comp_map.find(std::string(op));
-        out->comp_op = (it != comp_map.end()) ? it->second : BL_COMP_OP_SRC_OVER;
       }
       else {
         ok = false;
