@@ -70,6 +70,7 @@ defmodule Blendend.Native do
   def image_get_pixel(_image, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
   def image_decode_qoi(_binary), do: :erlang.nif_error(:nif_not_loaded)
   def image_blur(_image, _sigma), do: :erlang.nif_error(:nif_not_loaded)
+  def image_from_canvas(_canvas), do: :erlang.nif_error(:nif_not_loaded)
 
   # ------------------------
   # Styles

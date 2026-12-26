@@ -2,6 +2,7 @@
 #include "blur.h"
 #include "../nif/nif_resource.h"
 #include "../nif/nif_util.h"
+#include "../styles/styles.h"
 
 // image_read_from_data(Binary) -> {:ok, Image} | {:error, reason}
 ERL_NIF_TERM image_read_from_data(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
@@ -331,4 +332,33 @@ ERL_NIF_TERM image_blur(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
   auto out = NifResource<Image>::alloc();
   out->value = work;
   return make_result_ok(env, NifResource<Image>::make(env, out));
+}
+
+// image_from_canvas(Canvas) -> {:ok, Image} | {:error, reason}
+ERL_NIF_TERM image_from_canvas(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+{
+  if(argc != 1) {
+    return enif_make_badarg(env);
+  }
+
+  auto canvas = NifResource<Canvas>::get(env, argv[0]);
+  if(canvas == nullptr) {
+    return make_result_error(env, "invalid_canvas_resource");
+  }
+
+  // Ensure all queued Blend2D draw calls on `canvas->ctx` have completed
+  canvas->ctx.flush(BL_CONTEXT_FLUSH_SYNC);
+
+  // Create an independent deep copy so subsequent draws on `canvas` do not mutate `img`
+  BLImage copy;
+  BLResult r = copy.assign_deep(canvas->img);
+  if(r != BL_SUCCESS) {
+    return make_result_error(env, "image_from_canvas_copy_failed");
+  }
+
+  auto img = NifResource<Image>::alloc();
+  img->value = copy;
+
+  ERL_NIF_TERM res_term = NifResource<Image>::make(env, img);
+  return make_result_ok(env, res_term);
 }

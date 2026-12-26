@@ -286,6 +286,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(image_get_pixel, 3, 0) \
 	X(image_decode_qoi, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
 	X(image_blur, 2, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
+	X(image_from_canvas, 1, 0) \
 	/* Styles */ \
 	X(color, 4, 0) \
 	X(color_components, 1, 0) \

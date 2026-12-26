@@ -1419,4 +1419,29 @@ defmodule Blendend.Draw do
       end
     end
   end
+
+  @doc """
+  Blits a `Blendend.Image` onto the current canvas at `{x, y}`.
+  Accepts `comp_op: atom` (scoped automatically via `save_state`/`restore_state`).
+  """
+  def blit_image(img, x, y, opts \\ []) do
+    c = get_canvas()
+
+    case Keyword.get(opts, :comp_op) do
+      nil ->
+        Blendend.Canvas.blit_image!(c, img, x, y)
+
+      op ->
+        :ok = Blendend.Canvas.save_state(c)
+
+        try do
+          Blendend.Canvas.set_comp_op!(c, op)
+          Blendend.Canvas.blit_image!(c, img, x, y)
+        after
+          :ok = Blendend.Canvas.restore_state(c)
+        end
+    end
+
+    :ok
+  end
 end
