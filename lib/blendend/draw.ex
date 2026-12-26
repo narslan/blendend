@@ -1401,4 +1401,22 @@ defmodule Blendend.Draw do
     Blendend.Effects.shadow_path!(canvas, path, dx, dy, sigma, opts)
     canvas
   end
+
+  @doc """
+  Temporarily applies a compositing operator (`:src_over`, `:multiply`, `:modulate`, etc.)
+  to the current canvas while evaluating the `do` block, restoring state afterward.
+  """
+  defmacro with_comp_op(op, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_comp_op(c, unquote(op))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
 end

@@ -59,6 +59,8 @@ defmodule Blendend.Native do
   def canvas_blit_image_scaled(_c, _img, _x, _y, _w, _h),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def canvas_set_comp_op(_canvas, _op), do: :erlang.nif_error(:nif_not_loaded)
+
   # ------------------------
   # Image
   # ------------------------

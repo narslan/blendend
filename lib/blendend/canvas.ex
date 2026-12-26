@@ -689,4 +689,18 @@ defmodule Blendend.Canvas do
       {:error, reason} -> raise Error.new(:canvas_set_fill_rule, reason)
     end
   end
+
+  @doc false
+  @spec set_comp_op(t(), atom()) :: :ok | {:error, term()}
+  def set_comp_op(canvas, op) when is_atom(op),
+    do: Native.canvas_set_comp_op(canvas, op)
+
+  @doc false
+  @spec set_comp_op!(t(), atom()) :: t()
+  def set_comp_op!(canvas, op) when is_atom(op) do
+    case set_comp_op(canvas, op) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_set_comp_op, reason)
+    end
+  end
 end

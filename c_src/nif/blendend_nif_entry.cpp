@@ -91,6 +91,7 @@ MAKE_TERM(canvas_blit_image)
 MAKE_TERM(canvas_blit_image_scaled)
 MAKE_TERM(canvas_fill_mask)
 MAKE_TERM(canvas_blur_path)
+MAKE_TERM(canvas_set_comp_op)
 
 MAKE_TERM(canvas_to_png_base64)
 MAKE_TERM(canvas_to_png)
@@ -277,6 +278,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_fill_path, 3, 0) \
 	X(canvas_stroke_path, 2, 0) \
 	X(canvas_stroke_path, 3, 0) \
+	X(canvas_set_comp_op, 2, 0) \
 	/* Image */ \
 	X(image_size, 1, 0) \
 	X(image_read_from_data, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \

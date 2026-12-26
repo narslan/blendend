@@ -509,6 +509,31 @@ ERL_NIF_TERM canvas_set_fill_rule(ErlNifEnv* env, int argc, const ERL_NIF_TERM a
   return enif_make_atom(env, "ok");
 }
 
+// canvas_set_comp_op(Canvas, OpAtom) -> :ok | {:error, reason}
+ERL_NIF_TERM canvas_set_comp_op(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+{
+  if(argc != 2) {
+    return enif_make_badarg(env);
+  }
+
+  auto canvas = NifResource<Canvas>::get(env, argv[0]);
+  if(canvas == nullptr) {
+    return make_result_error(env, "canvas_set_comp_op_invalid_canvas");
+  }
+
+  BLCompOp comp_op;
+  if(!parse_comp_op(env, argv[1], &comp_op)) {
+    return make_result_error(env, "canvas_set_comp_op_invalid_mode");
+  }
+
+  BLResult r = canvas->ctx.set_comp_op(comp_op);
+  if(r != BL_SUCCESS) {
+    return make_result_error(env, "canvas_set_comp_op_failed");
+  }
+
+  return enif_make_atom(env, "ok");
+}
+
 ERL_NIF_TERM canvas_to_png_base64(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
   if(argc != 1)
