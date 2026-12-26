@@ -3,6 +3,7 @@
 #include "../nif/nif_resource.h"
 #include "../nif/nif_util.h"
 #include "../styles/styles.h"
+#include "../canvas/canvas.h"
 
 // image_read_from_data(Binary) -> {:ok, Image} | {:error, reason}
 ERL_NIF_TERM image_read_from_data(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])

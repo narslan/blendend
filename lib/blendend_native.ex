@@ -60,6 +60,7 @@ defmodule Blendend.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def canvas_set_comp_op(_canvas, _op), do: :erlang.nif_error(:nif_not_loaded)
+  def canvas_set_global_alpha(_canvas, _alpha), do: :erlang.nif_error(:nif_not_loaded)
 
   # ------------------------
   # Image

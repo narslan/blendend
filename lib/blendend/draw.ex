@@ -1421,25 +1421,37 @@ defmodule Blendend.Draw do
   end
 
   @doc """
-  Blits a `Blendend.Image` onto the current canvas at `{x, y}`.
-  Accepts `comp_op: atom` (scoped automatically via `save_state`/`restore_state`).
+  Blits a `Blendend.Image` scaled into `{x, y, w, h}` on the current canvas.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
+  Context changes are automatically scoped with `save_state`/`restore_state`.
   """
-  def blit_image(img, x, y, opts \\ []) do
+  def blit_image(img, x, y, w, h, opts \\ []) do
+    do_blit_image(opts, fn c ->
+      Blendend.Canvas.blit_image!(c, img, x, y, w, h)
+    end)
+  end
+
+  defp do_blit_image(opts, blit_fun) do
     c = get_canvas()
+    comp_op = Keyword.get(opts, :comp_op)
+    alpha = Keyword.get(opts, :alpha)
 
-    case Keyword.get(opts, :comp_op) do
-      nil ->
-        Blendend.Canvas.blit_image!(c, img, x, y)
+    if is_nil(comp_op) and is_nil(alpha) do
+      blit_fun.(c)
+    else
+      :ok = Blendend.Canvas.save_state(c)
 
-      op ->
-        :ok = Blendend.Canvas.save_state(c)
-
-        try do
-          Blendend.Canvas.set_comp_op!(c, op)
-          Blendend.Canvas.blit_image!(c, img, x, y)
-        after
-          :ok = Blendend.Canvas.restore_state(c)
-        end
+      try do
+        if comp_op, do: Blendend.Canvas.set_comp_op!(c, comp_op)
+        if alpha, do: Blendend.Canvas.set_global_alpha!(c, alpha)
+        blit_fun.(c)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
     end
 
     :ok

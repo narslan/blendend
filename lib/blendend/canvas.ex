@@ -469,6 +469,20 @@ defmodule Blendend.Canvas do
     end
   end
 
+  @doc false
+  @spec set_global_alpha(t(), number()) :: :ok | {:error, term()}
+  def set_global_alpha(canvas, alpha) when is_number(alpha),
+    do: Native.canvas_set_global_alpha(canvas, alpha * 1.0)
+
+  @doc false
+  @spec set_global_alpha!(t(), number()) :: t()
+  def set_global_alpha!(canvas, alpha) when is_number(alpha) do
+    case set_global_alpha(canvas, alpha) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_set_global_alpha, reason)
+    end
+  end
+
   @doc """
   Blits an image onto the canvas at the given coordinates.
 
