@@ -1430,12 +1430,23 @@ defmodule Blendend.Draw do
         circle 100, 100, 40, fill: rgb(255, 0, 0)
         blit_image img, 80, 80
       end
+        
+      #Nested `with_alpha` blocks multiply together (`outer_alpha * inner_alpha`).
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+
+        with_alpha 0.5 do
+          # Effective alpha is 0.25
+          blit_image img, 80, 80
+        end
+      end
   """
   defmacro with_alpha(alpha, do: body) do
     quote do
       c = Blendend.Draw.get_canvas()
+      current = Blendend.Canvas.global_alpha!(c)
       :ok = Blendend.Canvas.save_state(c)
-      :ok = Blendend.Canvas.set_global_alpha(c, unquote(alpha))
+      :ok = Blendend.Canvas.set_global_alpha(c, current * unquote(alpha))
 
       try do
         unquote(body)
@@ -1443,6 +1454,21 @@ defmodule Blendend.Draw do
         :ok = Blendend.Canvas.restore_state(c)
       end
     end
+  end
+
+  @doc """
+  Blits a `Blendend.Image` onto the current canvas at `{x, y}`.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
+  Context changes are automatically scoped with `save_state`/`restore_state`.
+  """
+  def blit_image(img, x, y, opts \\ []) do
+    do_blit_image(opts, fn c ->
+      Blendend.Canvas.blit_image!(c, img, x, y)
+    end)
   end
 
   @doc """
@@ -1471,8 +1497,15 @@ defmodule Blendend.Draw do
       :ok = Blendend.Canvas.save_state(c)
 
       try do
-        if comp_op, do: Blendend.Canvas.set_comp_op!(c, comp_op)
-        if alpha, do: Blendend.Canvas.set_global_alpha!(c, alpha)
+        if comp_op do
+          Blendend.Canvas.set_comp_op!(c, comp_op)
+        end
+
+        if alpha do
+          current = Blendend.Canvas.global_alpha!(c)
+          Blendend.Canvas.set_global_alpha!(c, current * alpha)
+        end
+
         blit_fun.(c)
       after
         :ok = Blendend.Canvas.restore_state(c)
