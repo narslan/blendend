@@ -1421,6 +1421,31 @@ defmodule Blendend.Draw do
   end
 
   @doc """
+  Temporarily applies a global alpha (`0.0..1.0`) to the current canvas while
+  evaluating the `do` block, restoring the previous context state afterward.
+
+  ## Examples
+
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+        blit_image img, 80, 80
+      end
+  """
+  defmacro with_alpha(alpha, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_global_alpha(c, unquote(alpha))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
+
+  @doc """
   Blits a `Blendend.Image` scaled into `{x, y, w, h}` on the current canvas.
 
   Options:

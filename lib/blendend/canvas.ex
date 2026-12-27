@@ -470,6 +470,20 @@ defmodule Blendend.Canvas do
   end
 
   @doc false
+  @spec global_alpha(t()) :: {:ok, float()} | {:error, term()}
+  def global_alpha(canvas),
+    do: Native.canvas_get_global_alpha(canvas)
+
+  @doc false
+  @spec global_alpha!(t()) :: float()
+  def global_alpha!(canvas) do
+    case global_alpha(canvas) do
+      {:ok, alpha} -> alpha
+      {:error, reason} -> raise Error.new(:canvas_global_alpha, reason)
+    end
+  end
+
+  @doc false
   @spec set_global_alpha(t(), number()) :: :ok | {:error, term()}
   def set_global_alpha(canvas, alpha) when is_number(alpha),
     do: Native.canvas_set_global_alpha(canvas, alpha * 1.0)

@@ -92,7 +92,8 @@ MAKE_TERM(canvas_blit_image_scaled)
 MAKE_TERM(canvas_fill_mask)
 MAKE_TERM(canvas_blur_path)
 MAKE_TERM(canvas_set_comp_op)
-MAKE_TERM(canvas_set_global_alpha）
+MAKE_TERM(canvas_get_global_alpha)
+MAKE_TERM(canvas_set_global_alpha)
 
 MAKE_TERM(canvas_to_png_base64)
 MAKE_TERM(canvas_to_png)
@@ -280,6 +281,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_stroke_path, 2, 0) \
 	X(canvas_stroke_path, 3, 0) \
 	X(canvas_set_comp_op, 2, 0) \
+	X(canvas_get_global_alpha, 1, 0) \
     X(canvas_set_global_alpha, 2, 0) \
 	/* Image */ \
 	X(image_size, 1, 0) \

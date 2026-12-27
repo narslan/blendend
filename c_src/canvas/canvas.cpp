@@ -646,6 +646,22 @@ ERL_NIF_TERM canvas_to_qoi(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
   return make_result_ok(env, bin);
 }
 
+// canvas_get_global_alpha(Canvas) -> {:ok, float} | {:error, reason}
+ERL_NIF_TERM canvas_get_global_alpha(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+{
+  if(argc != 1) {
+    return enif_make_badarg(env);
+  }
+
+  auto canvas = NifResource<Canvas>::get(env, argv[0]);
+  if(canvas == nullptr) {
+    return make_result_error(env, "canvas_get_global_alpha_invalid_canvas");
+  }
+
+  double alpha = canvas->ctx.global_alpha();
+  return make_result_ok(env, enif_make_double(env, alpha));
+}
+
 // canvas_set_global_alpha(Canvas, AlphaFloat) -> :ok | {:error, reason}
 ERL_NIF_TERM canvas_set_global_alpha(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
