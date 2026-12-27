@@ -1,3 +1,12 @@
+## [0.4.5]
+
+### Added
+- Optional `:comp_op` and `:alpha` keyword options to `Blendend.Canvas.blit_image/5`, `blit_image!/5`, `blit_image/7`, and `blit_image!/7` with automatic `save_state`/`restore_state` scoping.
+
+### Changed
+- Unified `Blendend.Canvas.blit_image` and `blit_image!` clauses using default `opts \\ []` while keeping zero-overhead fast paths for `/4` and `/6` calls.
+- Simplified `Blendend.Draw.blit_image/4` and `blit_image/6` to delegate option handling directly to `Blendend.Canvas.blit_image!`.
+
 ## [0.4.4]
 
 ### Added

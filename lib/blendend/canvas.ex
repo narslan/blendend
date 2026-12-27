@@ -498,33 +498,12 @@ defmodule Blendend.Canvas do
   end
 
   @doc """
-  Blits an image onto the canvas at the given coordinates.
+  Blits an image onto the canvas at `{x, y}`.
 
-  This copies the pixels of `image` so its top-left lands on `{x, y}`.
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
 
-  ## Examples
-
-      {:ok, canvas} = Blendend.Canvas.new(200, 200)
-      {:ok, image} = Blendend.Image.from_file("path/to/image.png")
-      :ok = Blendend.Canvas.blit_image(canvas, image, 24, 32)
-  """
-  @spec blit_image(t(), Image.t(), number(), number()) :: :ok | {:error, term()}
-  def blit_image(canvas, image, x, y),
-    do: Native.canvas_blit_image(canvas, image, x * 1.0, y * 1.0)
-
-  @doc """
-  Same as `blit_image/4`, but raises on failure and returns the canvas.
-  """
-  @spec blit_image!(t(), Image.t(), number(), number()) :: t()
-  def blit_image!(canvas, image, x, y) do
-    case blit_image(canvas, image, x, y) do
-      :ok -> canvas
-      {:error, reason} -> raise Error.new(:canvas_blit_image, reason)
-    end
-  end
-
-  @doc """
-  Blits an image scaled to the rectangle `{x, y, w, h}`.
 
   The image is resampled to fit the destination rectangle.
 
@@ -534,19 +513,80 @@ defmodule Blendend.Canvas do
       {:ok, image} = Blendend.Image.from_file("path/to/image.png")
       :ok = Blendend.Canvas.blit_image(canvas, image, 10, 10, 80, 40)
   """
-  @spec blit_image(t(), Image.t(), number(), number(), number(), number()) ::
-          :ok | {:error, term()}
-  def blit_image(canvas, image, x, y, w, h),
-    do: Native.canvas_blit_image_scaled(canvas, image, x * 1.0, y * 1.0, w * 1.0, h * 1.0)
+  @spec blit_image(t(), Image.t(), number(), number(), keyword()) :: :ok | {:error, term()}
+  def blit_image(canvas, image, x, y, opts \\ []) when is_list(opts) do
+    do_blit_with_opts(canvas, opts, fn ->
+      Native.canvas_blit_image(canvas, image, x * 1.0, y * 1.0)
+    end)
+  end
 
   @doc """
-  Same as `blit_image/6`, but raises on failure and returns the canvas.
+  Same as `blit_image/5`, but raises on failure and returns the canvas.
   """
-  @spec blit_image!(t(), Image.t(), number(), number(), number(), number()) :: t()
-  def blit_image!(canvas, image, x, y, w, h) do
-    case blit_image(canvas, image, x, y, w, h) do
+  @spec blit_image!(t(), Image.t(), number(), number(), keyword()) :: t()
+  def blit_image!(canvas, image, x, y, opts \\ []) when is_list(opts) do
+    case blit_image(canvas, image, x, y, opts) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_blit_image, reason)
+    end
+  end
+
+  @doc """
+  Blits an image scaled to the rectangle `{x, y, w, h}`.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+  """
+  @spec blit_image(t(), Image.t(), number(), number(), number(), number(), keyword()) ::
+          :ok | {:error, term()}
+  def blit_image(canvas, image, x, y, w, h, opts \\ []) when is_list(opts) do
+    do_blit_with_opts(canvas, opts, fn ->
+      Native.canvas_blit_image_scaled(canvas, image, x * 1.0, y * 1.0, w * 1.0, h * 1.0)
+    end)
+  end
+
+  @doc """
+  Same as `blit_image/7`, but raises on failure and returns the canvas.
+  """
+  @spec blit_image!(t(), Image.t(), number(), number(), number(), number(), keyword()) :: t()
+  def blit_image!(canvas, image, x, y, w, h, opts \\ []) when is_list(opts) do
+    case blit_image(canvas, image, x, y, w, h, opts) do
       :ok -> canvas
       {:error, reason} -> raise Error.new(:canvas_blit_image_scaled, reason)
+    end
+  end
+
+  defp do_blit_with_opts(_canvas, [], blit_fun), do: blit_fun.()
+
+  defp do_blit_with_opts(canvas, opts, blit_fun) do
+    comp_op = Keyword.get(opts, :comp_op)
+    alpha = Keyword.get(opts, :alpha)
+
+    if is_nil(comp_op) and is_nil(alpha) do
+      blit_fun.()
+    else
+      with :ok <- save_state(canvas) do
+        try do
+          with :ok <- maybe_set_comp_op(canvas, comp_op),
+               :ok <- maybe_set_alpha(canvas, alpha) do
+            blit_fun.()
+          end
+        after
+          restore_state(canvas)
+        end
+      end
+    end
+  end
+
+  defp maybe_set_comp_op(_canvas, nil), do: :ok
+  defp maybe_set_comp_op(canvas, op), do: set_comp_op(canvas, op)
+
+  defp maybe_set_alpha(_canvas, nil), do: :ok
+
+  defp maybe_set_alpha(canvas, alpha) do
+    with {:ok, current} <- global_alpha(canvas) do
+      set_global_alpha(canvas, current * alpha)
     end
   end
 
