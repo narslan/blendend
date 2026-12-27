@@ -1401,4 +1401,117 @@ defmodule Blendend.Draw do
     Blendend.Effects.shadow_path!(canvas, path, dx, dy, sigma, opts)
     canvas
   end
+
+  @doc """
+  Temporarily applies a compositing operator (`:src_over`, `:multiply`, `:modulate`, etc.)
+  to the current canvas while evaluating the `do` block, restoring state afterward.
+  """
+  defmacro with_comp_op(op, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_comp_op(c, unquote(op))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
+
+  @doc """
+  Temporarily applies a global alpha (`0.0..1.0`) to the current canvas while
+  evaluating the `do` block, restoring the previous context state afterward.
+
+  ## Examples
+
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+        blit_image img, 80, 80
+      end
+        
+      #Nested `with_alpha` blocks multiply together (`outer_alpha * inner_alpha`).
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+
+        with_alpha 0.5 do
+          # Effective alpha is 0.25
+          blit_image img, 80, 80
+        end
+      end
+  """
+  defmacro with_alpha(alpha, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      current = Blendend.Canvas.global_alpha!(c)
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_global_alpha(c, current * unquote(alpha))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
+
+  @doc """
+  Blits a `Blendend.Image` onto the current canvas at `{x, y}`.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
+  Context changes are automatically scoped with `save_state`/`restore_state`.
+  """
+  def blit_image(img, x, y, opts \\ []) do
+    do_blit_image(opts, fn c ->
+      Blendend.Canvas.blit_image!(c, img, x, y)
+    end)
+  end
+
+  @doc """
+  Blits a `Blendend.Image` scaled into `{x, y, w, h}` on the current canvas.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
+  Context changes are automatically scoped with `save_state`/`restore_state`.
+  """
+  def blit_image(img, x, y, w, h, opts \\ []) do
+    do_blit_image(opts, fn c ->
+      Blendend.Canvas.blit_image!(c, img, x, y, w, h)
+    end)
+  end
+
+  defp do_blit_image(opts, blit_fun) do
+    c = get_canvas()
+    comp_op = Keyword.get(opts, :comp_op)
+    alpha = Keyword.get(opts, :alpha)
+
+    if is_nil(comp_op) and is_nil(alpha) do
+      blit_fun.(c)
+    else
+      :ok = Blendend.Canvas.save_state(c)
+
+      try do
+        if comp_op do
+          Blendend.Canvas.set_comp_op!(c, comp_op)
+        end
+
+        if alpha do
+          current = Blendend.Canvas.global_alpha!(c)
+          Blendend.Canvas.set_global_alpha!(c, current * alpha)
+        end
+
+        blit_fun.(c)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+
+    :ok
+  end
 end

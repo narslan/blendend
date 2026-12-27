@@ -469,6 +469,34 @@ defmodule Blendend.Canvas do
     end
   end
 
+  @doc false
+  @spec global_alpha(t()) :: {:ok, float()} | {:error, term()}
+  def global_alpha(canvas),
+    do: Native.canvas_get_global_alpha(canvas)
+
+  @doc false
+  @spec global_alpha!(t()) :: float()
+  def global_alpha!(canvas) do
+    case global_alpha(canvas) do
+      {:ok, alpha} -> alpha
+      {:error, reason} -> raise Error.new(:canvas_global_alpha, reason)
+    end
+  end
+
+  @doc false
+  @spec set_global_alpha(t(), number()) :: :ok | {:error, term()}
+  def set_global_alpha(canvas, alpha) when is_number(alpha),
+    do: Native.canvas_set_global_alpha(canvas, alpha * 1.0)
+
+  @doc false
+  @spec set_global_alpha!(t(), number()) :: t()
+  def set_global_alpha!(canvas, alpha) when is_number(alpha) do
+    case set_global_alpha(canvas, alpha) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_set_global_alpha, reason)
+    end
+  end
+
   @doc """
   Blits an image onto the canvas at the given coordinates.
 
@@ -687,6 +715,20 @@ defmodule Blendend.Canvas do
     case set_fill_rule(canvas, rule) do
       :ok -> canvas
       {:error, reason} -> raise Error.new(:canvas_set_fill_rule, reason)
+    end
+  end
+
+  @doc false
+  @spec set_comp_op(t(), atom()) :: :ok | {:error, term()}
+  def set_comp_op(canvas, op) when is_atom(op),
+    do: Native.canvas_set_comp_op(canvas, op)
+
+  @doc false
+  @spec set_comp_op!(t(), atom()) :: t()
+  def set_comp_op!(canvas, op) when is_atom(op) do
+    case set_comp_op(canvas, op) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_set_comp_op, reason)
     end
   end
 end

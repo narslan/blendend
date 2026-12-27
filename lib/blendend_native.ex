@@ -59,6 +59,10 @@ defmodule Blendend.Native do
   def canvas_blit_image_scaled(_c, _img, _x, _y, _w, _h),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def canvas_set_comp_op(_canvas, _op), do: :erlang.nif_error(:nif_not_loaded)
+  def canvas_get_global_alpha(_canvas), do: :erlang.nif_error(:nif_not_loaded)
+  def canvas_set_global_alpha(_canvas, _alpha), do: :erlang.nif_error(:nif_not_loaded)
+
   # ------------------------
   # Image
   # ------------------------
@@ -68,6 +72,7 @@ defmodule Blendend.Native do
   def image_get_pixel(_image, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
   def image_decode_qoi(_binary), do: :erlang.nif_error(:nif_not_loaded)
   def image_blur(_image, _sigma), do: :erlang.nif_error(:nif_not_loaded)
+  def image_from_canvas(_canvas), do: :erlang.nif_error(:nif_not_loaded)
 
   # ------------------------
   # Styles

@@ -91,6 +91,9 @@ MAKE_TERM(canvas_blit_image)
 MAKE_TERM(canvas_blit_image_scaled)
 MAKE_TERM(canvas_fill_mask)
 MAKE_TERM(canvas_blur_path)
+MAKE_TERM(canvas_set_comp_op)
+MAKE_TERM(canvas_get_global_alpha)
+MAKE_TERM(canvas_set_global_alpha)
 
 MAKE_TERM(canvas_to_png_base64)
 MAKE_TERM(canvas_to_png)
@@ -104,7 +107,7 @@ MAKE_TERM(image_read_mask_from_data)
 MAKE_TERM(image_get_pixel)
 MAKE_TERM(image_decode_qoi)
 MAKE_TERM(image_blur)
-
+MAKE_TERM(image_from_canvas)
 // Styles
 MAKE_TERM(color)
 MAKE_TERM(color_components)
@@ -277,6 +280,9 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_fill_path, 3, 0) \
 	X(canvas_stroke_path, 2, 0) \
 	X(canvas_stroke_path, 3, 0) \
+	X(canvas_set_comp_op, 2, 0) \
+	X(canvas_get_global_alpha, 1, 0) \
+    X(canvas_set_global_alpha, 2, 0) \
 	/* Image */ \
 	X(image_size, 1, 0) \
 	X(image_read_from_data, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
@@ -284,6 +290,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(image_get_pixel, 3, 0) \
 	X(image_decode_qoi, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
 	X(image_blur, 2, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
+	X(image_from_canvas, 1, 0) \
 	/* Styles */ \
 	X(color, 4, 0) \
 	X(color_components, 1, 0) \

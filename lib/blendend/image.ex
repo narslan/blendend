@@ -191,4 +191,21 @@ defmodule Blendend.Image do
   @spec from_data_a8(binary(), atom()) :: {:ok, t()} | {:error, term()}
   def from_data_a8(bin, channel \\ :red) when is_binary(bin) and is_atom(channel),
     do: Native.image_read_mask_from_data(bin, channel)
+
+  @doc """
+  Creates an independent `Blendend.Image` snapshot from a `Blendend.Canvas`.
+  """
+  @spec from_canvas(Blendend.Canvas.t()) :: {:ok, t()} | {:error, term()}
+  def from_canvas(canvas), do: Native.image_from_canvas(canvas)
+
+  @doc """
+  Same as `from_canvas/1`, but returns the image directly or raises on error.
+  """
+  @spec from_canvas!(Blendend.Canvas.t()) :: t()
+  def from_canvas!(canvas) do
+    case from_canvas(canvas) do
+      {:ok, img} -> img
+      {:error, reason} -> raise Error.new(:image_from_canvas, reason)
+    end
+  end
 end
