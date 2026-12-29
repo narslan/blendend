@@ -6,7 +6,7 @@ It gives you crisp antialiased shapes, gradients, text, and blending through an 
 <p align="center">
   <img src="docs/images/logo.png" alt="blendend logo" width="200">
 </p>
- 
+
 ## Features
 
 - Canvas API: fill/stroke shapes, work with paths, transforms, and compositing.
@@ -29,12 +29,14 @@ end
 ```
 
 Then fetch and compile:
+
 ```sh
 mix deps.get
 ```
 
 ### Precompiled Binaries & Building from Source
-`blendend` statically links `Blend2D` and `AsmJit`, so no system   
+
+`blendend` statically links `Blend2D` and `AsmJit`, so no system  
 libraries are required. Precompiled NIF archives are downloaded automatically for:
 
 - x86_64-linux-gnu
@@ -43,8 +45,8 @@ libraries are required. Precompiled NIF archives are downloaded automatically fo
 - aarch64-apple-darwin
 
 To build from source instead (or on another target),
- set BLENDEND_BUILD=1 before compiling. 
- Source builds require cmake, git, and a C++17 compiler:
+set BLENDEND_BUILD=1 before compiling.
+Source builds require cmake, git, and a C++17 compiler:
 
 ```sh
 BLENDEND_BUILD=1 mix deps.compile blendend
@@ -59,7 +61,7 @@ For a larger collection of runnable sketches, animations, and generative art por
 
 #### Examples
 
-blendend provides both a declarative drawing DSL (Blendend.Draw, recommended) and 
+blendend provides both a declarative drawing DSL (Blendend.Draw, recommended) and
 lower-level modules (Blendend.Canvas, Blendend.Path, Blendend.Text) for fine-grained control.
 
 ```elixir
@@ -81,7 +83,6 @@ end
 
 ### Rendering UTF-8 Text (using low-level API)
 
-
 ```elixir
 alias Blendend.Canvas
 alias Blendend.Canvas.Fill
@@ -98,7 +99,6 @@ Fill.utf8_text!(canvas, font, 32.0, 72.0, "Hello, blendend!", fill: text_color )
 Canvas.save!(canvas, "priv/hello_text.png")
 ```
 
-
 ## DSL Overview
 
 In blendend, colors, gradients, paths, shadows, and transforms are expressed directly inside Blendend.Draw blocks, keeping styling local to each shape.
@@ -113,6 +113,7 @@ hsv(0, 1.0, 1.0, 0)     # fully transparent
 ```
 
 #### Gradient
+
 ```elixir
 grad =
   linear_gradient 0, 0, 0, 200 do
@@ -125,6 +126,7 @@ box(0, 0, 100, 200, fill: grad)
 ```
 
 #### Transformation
+
 ```elixir
 # Build a transform matrix
 m =
@@ -151,6 +153,7 @@ shadow_path(p1, 10.0, 8.0, 15.0, fill: rgb(250, 0, 0, 150))
 ```
 
 #### Text Shaping & Glyph Runs
+
 For fine-grained typography, metrics, or glyph outlines, use the Blendend.Text pipeline directly:
 
 ```elixir
@@ -166,6 +169,11 @@ run = GlyphRun.new!(gb)
 GlyphRun.fill!(canvas, font, 60.0, 140.0, run, fill: color)
 ```
 
+#### Alpha Values in `Blendend.Draw`
+
+- **Color constructors (`rgb/3`, `rgb/4`):** Expect `0..255` integer channels.
+- **Opacity options & macros (`alpha:`, `stroke_alpha:`, `with_alpha/2`, `blit_image` `alpha:`):**
+  Expect normalized floats in `0.0..1.0`. Both `with_alpha/2` and `blit_image`'s `:alpha`
 
 ## Gallery
 
@@ -200,7 +208,7 @@ GlyphRun.fill!(canvas, font, 60.0, 140.0, run, fill: color)
   </tr>
 </table>
 
-## Licenses 
+## Licenses
 
 - This project is released under the MIT License (see `LICENSE`).
 - `blend2d` is licensed under the zlib license.
