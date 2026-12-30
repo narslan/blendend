@@ -20,7 +20,7 @@ ERL_NIF_TERM pattern_create(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 
   BLResult r = pattern->value.create(img->value);
   if(r != BL_SUCCESS) {
-    pattern->destroy();
+    NifResource<Pattern>::release(pattern);
     return make_result_error(env, "pattern_create_failed");
   }
 

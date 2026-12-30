@@ -18,7 +18,7 @@ ERL_NIF_TERM face_load(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	// Keep a private copy of the binary term to extend its lifetime without duplicating data.
 	res->bin_env = enif_alloc_env();
 	if(!res->bin_env) {
-		res->destroy();
+		NifResource<FontFace>::release(res);
 		return make_result_error(env, "font_data_alloc_env_failed");
 	}
 
@@ -30,7 +30,7 @@ ERL_NIF_TERM face_load(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 			enif_free_env(res->bin_env);
 			res->bin_env = nullptr;
 		}
-		res->destroy();
+		NifResource<FontFace>::release(res);
 		return make_result_error(env, "font_face_load_invalid_data");
 	}
 
@@ -43,13 +43,13 @@ ERL_NIF_TERM face_load(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 			enif_free_env(res->bin_env);
 			res->bin_env = nullptr;
 		}
-		res->destroy();
+		NifResource<FontFace>::release(res);
 		return make_result_error(env, "font_data_create_failed");
 	}
 
 	r = res->value.create_from_data(res->data, /*face_index=*/0);
 	if(r != BL_SUCCESS) {
-		res->destroy();
+		NifResource<FontFace>::release(res);
 		return make_result_error(env, "font_face_load_failed");
 	}
 
@@ -139,12 +139,14 @@ ERL_NIF_TERM face_has_glyph(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		return make_result_error(env, "face_has_glyph_invalid_face");
 	}
 
-	BLCoverageSet coverage;
-	BLResult res = face->value.get_cmap_coverage(&coverage);
-	if(res != BL_SUCCESS) {
+	std::call_once(face->coverage_once, [&]() {
+		face->coverage_result = face->value.get_cmap_coverage(&face->cmap_coverage);
+	});
+
+	if(face->coverage_result != BL_SUCCESS) {
 		return make_result_error(env, "get_cmap_coverage_failed");
 	}
 
-	bool has = coverage.contains(cp);
+	bool has = face->cmap_coverage.contains(cp);
 	return enif_make_atom(env, has ? "true" : "false");
 }
