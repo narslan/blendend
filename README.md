@@ -41,7 +41,6 @@ libraries are required. Precompiled NIF archives are downloaded automatically fo
 
 - x86_64-linux-gnu
 - aarch64-linux-gnu
-- x86_64-apple-darwin
 - aarch64-apple-darwin
 
 To build from source instead (or on another target),

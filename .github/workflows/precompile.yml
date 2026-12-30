@@ -21,8 +21,6 @@ jobs:
             arch: x86_64
           - os: ubuntu-24.04-arm
             arch: aarch64
-          - os: macos-15-intel
-            arch: x86_64
           - os: macos-15
             arch: aarch64
 
@@ -33,7 +31,7 @@ jobs:
       - name: Set up Erlang & Elixir
         uses: erlef/setup-beam@v1
         with:
-          otp-version: '27.3'
+          otp-version: '28'
           elixir-version: '1.19'
 
       - name: Install build dependencies (Linux)
@@ -44,7 +42,7 @@ jobs:
 
       - name: Install build dependencies (macOS)
         if: runner.os == 'macOS'
-        run: brew install cmake
+        run: command -v cmake >/dev/null 2>&1 || brew install cmake
 
       - name: Fetch Mix dependencies
         run: |
