@@ -532,7 +532,7 @@ defmodule Blendend.Path do
   geometry to `dst`.
 
   This does **not** draw anything; it converts a stroke into fillable
-  path geometry. 
+  path geometry.
 
   `stroke_opts` (keyword list) mirrors `Blendend.Canvas.Stroke.path/2`:
 
@@ -1089,7 +1089,7 @@ defmodule Blendend.Path do
   @doc """
   `set_vertex_at` lets you mutate an existing path,
 
-  `idx` is zero-based; 
+  `idx` is zero-based;
 
   On success, returns `:ok`.
 
@@ -1194,33 +1194,6 @@ defmodule Blendend.Path do
   def equal?(path_a, path_b), do: Native.path_equals(path_a, path_b)
 
   @doc """
-  Fits the path into the given rectangle `{x, y, w, h}`.
-
-  Mutates the path in-place so its bounds fit inside the rectangle.
-
-  On success, returns `:ok`.
-
-  On failure, returns `{:error, reason}`.
-  """
-  @spec fit_to(t(), {number(), number(), number(), number()}) ::
-          :ok | {:error, term()}
-  def fit_to(path, {x, y, w, h}),
-    do: Native.path_fit_to(path, {x * 1.0, y * 1.0, w * 1.0, h * 1.0})
-
-  @doc """
-  Same as `fit_to/2`, but on success, returns `path`.
-
-  On failure, raises `Blendend.Error`.
-  """
-  @spec fit_to!(t(), {number(), number(), number(), number()}) :: t()
-  def fit_to!(path, rect) do
-    case fit_to(path, rect) do
-      :ok -> path
-      {:error, reason} -> raise Error.new(:path_fit_to, reason)
-    end
-  end
-
-  @doc """
   Returns a new path where all curves have been approximated
   by `:line_to` segments.
 
@@ -1265,6 +1238,41 @@ defmodule Blendend.Path do
     case shrink(path) do
       {:ok, p} -> p
       {:error, reason} -> raise Error.new(:path_shrink, reason)
+    end
+  end
+
+  @type fit_flag ::
+          :fill
+          | :contain
+          | :cover
+          | :scale_down
+          | :align_x_mid
+          | :align_x_min
+          | :align_x_max
+          | :align_y_mid
+          | :align_y_min
+          | :align_y_max
+          | :shrink_only
+
+  @doc """
+  Scales and translates `path` to fit inside `{x, y, w, h}` using `fit_flags`
+  (either a single flag atom or a list of flag atoms, defaulting to `:contain`).
+  """
+  @spec fit_to(t(), {number(), number(), number(), number()}, fit_flag() | [fit_flag()]) ::
+          :ok | {:error, term()}
+  def fit_to(path, {x, y, w, h}, fit_flags \\ :contain)
+      when is_atom(fit_flags) or is_list(fit_flags) do
+    Native.path_fit_to(path, {x * 1.0, y * 1.0, w * 1.0, h * 1.0}, fit_flags)
+  end
+
+  @doc """
+  Same as `fit_to/3`, but raises on failure and returns `path`.
+  """
+  @spec fit_to!(t(), {number(), number(), number(), number()}, fit_flag() | [fit_flag()]) :: t()
+  def fit_to!(path, rect, fit_flags \\ :contain) do
+    case fit_to(path, rect, fit_flags) do
+      :ok -> path
+      {:error, reason} -> raise Error.new(:path_fit_to, reason)
     end
   end
 

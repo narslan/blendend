@@ -9,6 +9,7 @@
 #include <array>
 #include <blend2d/blend2d.h>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <string_view>
 #include <vector>
@@ -1302,10 +1303,99 @@ ERL_NIF_TERM path_equals(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	bool eq = a->value.equals(b->value);
 	return eq ? enif_make_atom(env, "true") : enif_make_atom(env, "false");
 }
-//TODO: finally implemented in blend2d, worth to experiment
+
+static bool parse_single_fit_flag(ErlNifEnv* env, ERL_NIF_TERM term, BLPathFitFlags* flag_out)
+{
+	char buf[32];
+	if(!enif_get_atom(env, term, buf, sizeof(buf), ERL_NIF_UTF8))
+		return false;
+
+	std::string_view sv(buf);
+
+	// Scaling policy
+	if(sv == "fill") {
+		*flag_out = BL_PATH_FIT_SCALE_FILL;
+		return true;
+	}
+	if(sv == "contain") {
+		*flag_out = BL_PATH_FIT_SCALE_CONTAIN;
+		return true;
+	}
+	if(sv == "cover") {
+		*flag_out = BL_PATH_FIT_SCALE_COVER;
+		return true;
+	}
+	if(sv == "scale_down") {
+		*flag_out =
+		    static_cast<BLPathFitFlags>(BL_PATH_FIT_SCALE_CONTAIN | BL_PATH_FIT_SHRINK_ONLY);
+		return true;
+	}
+
+	// Horizontal alignment
+	if(sv == "align_x_mid") {
+		*flag_out = BL_PATH_FIT_ALIGN_X_MID;
+		return true;
+	}
+	if(sv == "align_x_min") {
+		*flag_out = BL_PATH_FIT_ALIGN_X_MIN;
+		return true;
+	}
+	if(sv == "align_x_max") {
+		*flag_out = BL_PATH_FIT_ALIGN_X_MAX;
+		return true;
+	}
+
+	// Vertical alignment
+	if(sv == "align_y_mid") {
+		*flag_out = BL_PATH_FIT_ALIGN_Y_MID;
+		return true;
+	}
+	if(sv == "align_y_min") {
+		*flag_out = BL_PATH_FIT_ALIGN_Y_MIN;
+		return true;
+	}
+	if(sv == "align_y_max") {
+		*flag_out = BL_PATH_FIT_ALIGN_Y_MAX;
+		return true;
+	}
+
+	// Modifier
+	if(sv == "shrink_only") {
+		*flag_out = BL_PATH_FIT_SHRINK_ONLY;
+		return true;
+	}
+
+	return false;
+}
+
+static bool parse_path_fit_flags(ErlNifEnv* env, ERL_NIF_TERM term, BLPathFitFlags* out)
+{
+	if(enif_is_atom(env, term)) {
+		return parse_single_fit_flag(env, term, out);
+	}
+
+	if(enif_is_list(env, term)) {
+		uint32_t combined = BL_PATH_FIT_NO_FLAGS;
+		ERL_NIF_TERM list = term, head, tail;
+
+		while(enif_get_list_cell(env, list, &head, &tail)) {
+			BLPathFitFlags single = BL_PATH_FIT_NO_FLAGS;
+			if(!parse_single_fit_flag(env, head, &single))
+				return false;
+			combined |= static_cast<uint32_t>(single);
+			list = tail;
+		}
+
+		*out = static_cast<BLPathFitFlags>(combined);
+		return true;
+	}
+
+	return false;
+}
+
 ERL_NIF_TERM path_fit_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	if(argc != 2) {
+	if(argc != 2 && argc != 3) {
 		return enif_make_badarg(env);
 	}
 
@@ -1314,7 +1404,6 @@ ERL_NIF_TERM path_fit_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		return make_result_error(env, "invalid_fit_to_path");
 	}
 
-	// Expect {X, Y, W, H}
 	const ERL_NIF_TERM* rect_tpl;
 	int arity;
 	if(!enif_get_tuple(env, argv[1], &arity, &rect_tpl) || arity != 4) {
@@ -1327,15 +1416,13 @@ ERL_NIF_TERM path_fit_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		return make_result_error(env, "path_fit_to_invalid_rectangle");
 	}
 
-	BLRect rect(x, y, w, h);
+	BLPathFitFlags fit_flags = BL_PATH_FIT_SCALE_CONTAIN;
+	if(argc == 3 && !parse_path_fit_flags(env, argv[2], &fit_flags)) {
+		return make_result_error(env, "path_fit_to_invalid_fit_flags");
+	}
 
-	//TODO:
-	//! Fits the whole path into the given `rect` according to `fit_flags` (a combination of \ref BLPathFitFlags).
-	//!
-	//! By default (\ref BL_PATH_FIT_NO_FLAGS) the path is stretched to fill `rect` exactly. Use
-	//! \ref BL_PATH_FIT_SCALE_CONTAIN or \ref BL_PATH_FIT_SCALE_COVER to preserve the path's aspect ratio,
-	//! optionally combined with the `BL_PATH_FIT_ALIGN_[XY]_[MIN|MID|MAX]` alignment flags.
-	BLResult r = path->value.fit_to(rect, BL_PATH_FIT_SCALE_CONTAIN); // fit_flags unused
+	BLRect rect(x, y, w, h);
+	BLResult r = path->value.fit_to(rect, fit_flags);
 
 	if(r != BL_SUCCESS)
 		return make_result_error(env, "path_fit_to_failed");

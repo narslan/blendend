@@ -282,7 +282,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_stroke_path, 3, 0) \
 	X(canvas_set_comp_op, 2, 0) \
 	X(canvas_get_global_alpha, 1, 0) \
-    X(canvas_set_global_alpha, 2, 0) \
+	X(canvas_set_global_alpha, 2, 0) \
 	/* Image */ \
 	X(image_size, 1, 0) \
 	X(image_read_from_data, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
@@ -345,6 +345,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(path_clear, 1, 0) \
 	X(path_equals, 2, 0) \
 	X(path_fit_to, 2, 0) \
+	X(path_fit_to, 3, 0) \
 	X(path_flatten, 2, 0) \
 	/* Matrix */ \
 	X(matrix2d_new, 1, 0) \

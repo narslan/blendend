@@ -178,6 +178,7 @@ defmodule Blendend.Native do
   def path_clear(_p), do: :erlang.nif_error(:nif_not_loaded)
   def path_equals(_p1, _p2), do: :erlang.nif_error(:nif_not_loaded)
   def path_fit_to(_p, _rect_tuple), do: :erlang.nif_error(:nif_not_loaded)
+  def path_fit_to(_p, _rect_tuple, _flags), do: :erlang.nif_error(:nif_not_loaded)
 
   def path_flatten(_path, _tolerance), do: :erlang.nif_error(:nif_not_loaded)
   # ------------------------
@@ -202,7 +203,7 @@ defmodule Blendend.Native do
   def matrix2d_map_vector(_matrix, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
   def matrix2d_make_sin_cos(_sin, _cos, _tx, _ty), do: :erlang.nif_error(:nif_not_loaded)
   # ------------------------
-  # Fill shapes 
+  # Fill shapes
   # ------------------------
   def canvas_fill_path(_canvas, _path, _opts \\ []), do: :erlang.nif_error(:nif_not_loaded)
 
