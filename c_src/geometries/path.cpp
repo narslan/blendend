@@ -210,90 +210,6 @@ static BLApproximationOptions default_approx_opts()
 	return bl_default_approximation_options;
 }
 
-/*static bool
-parse_approximation_options(ErlNifEnv* env, ERL_NIF_TERM term, BLApproximationOptions* out)
-{
-	if(enif_is_atom(env, term)) {
-		char atom[8];
-		if(enif_get_atom(env, term, atom, sizeof(atom), ERL_NIF_UTF8) &&
-		   std::strcmp(atom, "nil") == 0) {
-			*out = default_approx_opts();
-			return true;
-		}
-	}
-
-	if(!enif_is_list(env, term))
-		return false;
-
-	BLApproximationOptions opts = default_approx_opts();
-	bool ok = true;
-
-	ERL_NIF_TERM list = term, head, tail;
-	while(enif_get_list_cell(env, list, &head, &tail)) {
-		const ERL_NIF_TERM* tup;
-		int arity;
-		if(!enif_get_tuple(env, head, &arity, &tup) || arity != 2) {
-			ok = false;
-			list = tail;
-			continue;
-		}
-
-		char key[64];
-		if(!enif_get_atom(env, tup[0], key, sizeof(key), ERL_NIF_UTF8)) {
-			ok = false;
-			list = tail;
-			continue;
-		}
-
-		if(std::strcmp(key, "flatten_tolerance") == 0) {
-			ok = enif_get_double(env, tup[1], &opts.flatten_tolerance) && ok;
-		}
-		else if(std::strcmp(key, "simplify_tolerance") == 0) {
-			ok = enif_get_double(env, tup[1], &opts.simplify_tolerance) && ok;
-		}
-		else if(std::strcmp(key, "offset_parameter") == 0) {
-			ok = enif_get_double(env, tup[1], &opts.offset_parameter) && ok;
-		}
-		else if(std::strcmp(key, "flatten_mode") == 0) {
-			char atom[32];
-			if(enif_get_atom(env, tup[1], atom, sizeof(atom), ERL_NIF_UTF8)) {
-				if(!std::strcmp(atom, "default"))
-					opts.flatten_mode = BL_FLATTEN_MODE_DEFAULT;
-				else if(!std::strcmp(atom, "recursive"))
-					opts.flatten_mode = BL_FLATTEN_MODE_RECURSIVE;
-				else
-					ok = false;
-			}
-			else {
-				ok = false;
-			}
-		}
-		else if(std::strcmp(key, "offset_mode") == 0) {
-			char atom[32];
-			if(enif_get_atom(env, tup[1], atom, sizeof(atom), ERL_NIF_UTF8)) {
-				if(!std::strcmp(atom, "default"))
-					opts.offset_mode = BL_OFFSET_MODE_DEFAULT;
-				else if(!std::strcmp(atom, "iterative"))
-					opts.offset_mode = BL_OFFSET_MODE_ITERATIVE;
-				else
-					ok = false;
-			}
-			else {
-				ok = false;
-			}
-		}
-		else {
-			// Unknown key ignored
-		}
-
-		list = tail;
-	}
-
-	if(ok)
-		*out = opts;
-	return ok;
-}*/
-
 struct GeometryExtras {
 	const Matrix2D* matrix;
 	BLGeometryDirection dir;
@@ -1539,12 +1455,6 @@ ERL_NIF_TERM path_add_stroked_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM 
 			return make_result_error(env, "add_stroked_path_invalid_stroke_opts");
 		}
 	}
-
-	/*if(argc == opts_idx + 2) {
-		if(!parse_approximation_options(env, argv[opts_idx + 1], &approx_opts)) {
-			return make_result_error(env, "add_stroked_path_invalid_approx_opts");
-		}
-	}*/
 
 	BLResult r;
 

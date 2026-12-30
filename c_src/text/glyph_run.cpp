@@ -14,9 +14,12 @@ ERL_NIF_TERM glyph_run_new(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 		return make_result_error(env, "glyph_run_new_invalid_glyph_buffer");
 
 	auto* gr = NifResource<GlyphRun>::alloc();
+	if(!gr)
+		return make_result_error(env, "glyph_run_alloc_failed");
+
 	gr->run = gb->value.glyph_run();
 	gr->owner = gb;
-	enif_keep_resource(gb);
+	NifResource<GlyphBuffer>::keep(gb);
 
 	return make_result_ok(env, NifResource<GlyphRun>::make(env, gr));
 }
@@ -129,7 +132,7 @@ ERL_NIF_TERM glyph_run_slice(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
 
 	dst->owner = src->owner;
 	if(dst->owner)
-		enif_keep_resource(dst->owner);
+		NifResource<GlyphBuffer>::keep(dst->owner);
 
 	const uint8_t glyph_adv = src->run.glyph_advance;
 	const uint8_t placement_adv = src->run.placement_advance;
