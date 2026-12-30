@@ -15,7 +15,7 @@ defmodule Blendend.Path do
     * optionally inspect or deform it with `vertex_count/1`,
       `vertex_at/2`, and `set_vertex_at/5`
     * derive straight segments or samples with `segments/1` and `sample/3`
-    * compose shapes with `add_path/2` and `add_path/3`
+    * compose shapes with `add_path/2`, `add_path/3`, `join_path/2`
     * shift or warp them in-place via `translate/3`, `translate/4`,
       `transform/2`, or `transform/3`
     * derive stroke outlines as geometry with `add_stroked_path/3`
@@ -500,6 +500,32 @@ defmodule Blendend.Path do
   end
 
   @doc """
+  Appends `src` onto `dst` without emitting an initial `MoveTo` if `dst` is open,
+  keeping stroke joins continuous across the joined contours.
+  """
+  @spec join_path(t(), t()) :: :ok | {:error, term()}
+  def join_path(dst, src) do
+    Native.path_join_path(dst, src)
+  end
+
+  @doc """
+  Same as `join_path/2`, raises on failure and returns `dst`.
+  Example:
+      seg1 = Path.new!() |> Path.move_to!(10, 10) |> Path.line_to!(60, 10)
+      seg2 = Path.new!() |> Path.move_to!(60, 10) |> Path.line_to!(60, 60)
+      Path.join_path!(seg1, seg2)
+  # Unlike add_path!/2 (which starts a new subpath at {60, 10}),
+  # join_path!/2 connects {60, 10} seamlessly so miter/round joins apply at the corner
+  """
+  @spec join_path!(t(), t()) :: t()
+  def join_path!(dst, src) do
+    case join_path(dst, src) do
+      :ok -> dst
+      {:error, reason} -> raise Error.new(:path_join_path, reason)
+    end
+  end
+
+  @doc """
   Appends `src` into `dst` after applying an affine transform `mtx`.
 
   Mutates `dst` in-place and leaves `src` unchanged.
@@ -561,7 +587,7 @@ defmodule Blendend.Path do
   @doc """
   Same as `add_stroked_path/3`, but returns the path directly.
   """
-  @spec add_stroked_path!(t(), t(), keyword()) :: :ok | {:error, term()}
+  @spec add_stroked_path!(t(), t(), keyword()) :: t() | {:error, term()}
   def add_stroked_path!(dst, src, stroke_opts \\ []) do
     case add_stroked_path(dst, src, stroke_opts) do
       :ok -> dst

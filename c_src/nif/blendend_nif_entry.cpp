@@ -154,6 +154,7 @@ MAKE_TERM(path_add_triangle)
 MAKE_TERM(path_add_polyline)
 MAKE_TERM(path_add_polygon)
 MAKE_TERM(path_add_path)
+MAKE_TERM(path_join_path)
 MAKE_TERM(path_add_path_transform)
 MAKE_TERM(path_add_stroked_path)
 MAKE_TERM(path_translate)
@@ -332,6 +333,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(path_add_polyline, 4, 0) \
 	X(path_add_polygon, 4, 0) \
 	X(path_add_path, 2, 0) \
+	X(path_join_path, 2, 0) \
 	X(path_add_path_transform, 3, 0) \
 	X(path_add_stroked_path, 3, 0) \
 	X(path_translate, 3, 0) \

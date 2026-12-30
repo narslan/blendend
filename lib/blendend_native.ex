@@ -166,6 +166,7 @@ defmodule Blendend.Native do
     do: :erlang.nif_error(:nif_not_loaded)
 
   def path_add_path(_dst, _src), do: :erlang.nif_error(:nif_not_loaded)
+  def path_join_path(_dst, _src), do: :erlang.nif_error(:nif_not_loaded)
   def path_add_path_transform(_dst, _src, _mtx), do: :erlang.nif_error(:nif_not_loaded)
   def path_add_stroked_path(_dst, _src, _stroke_opts), do: :erlang.nif_error(:nif_not_loaded)
 

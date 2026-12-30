@@ -1449,6 +1449,31 @@ ERL_NIF_TERM path_add_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	return enif_make_atom(env, "ok");
 }
 
+// -----------------------------------------------------------------------------
+// join_path(dst_path, src_path)
+// Appends `src_path` onto `dst_path` without an initial MoveTo when `dst_path`
+// is not closed, preserving continuous stroke joins.
+// -----------------------------------------------------------------------------
+ERL_NIF_TERM path_join_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+{
+	if(argc != 2)
+		return enif_make_badarg(env);
+
+	auto dst = NifResource<Path>::get(env, argv[0]);
+	if(dst == nullptr)
+		return make_result_error(env, "join_path_invalid_dst_path");
+
+	auto src = NifResource<Path>::get(env, argv[1]);
+	if(src == nullptr)
+		return make_result_error(env, "join_path_invalid_src_path");
+
+	BLResult r = dst->value.join_path(src->value);
+	if(r != BL_SUCCESS)
+		return make_result_error(env, "path_join_path_failed");
+
+	return enif_make_atom(env, "ok");
+}
+
 // path_add_path_transform(dst, src, matrix)
 ERL_NIF_TERM path_add_path_transform(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {

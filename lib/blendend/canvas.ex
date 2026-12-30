@@ -9,7 +9,7 @@ defmodule Blendend.Canvas do
   while accepting plain Elixir numbers and option lists.
 
   All transformation functions in this module mutate the canvas' internal
-  **user transform** in-place. 
+  **user transform** in-place.
 
   Under the hood, the backing image is created as a `blend2d` `BLImage` with
   format `BL_FORMAT_PRGB32` (premultiplied 32-bit RGBA).
@@ -77,7 +77,7 @@ defmodule Blendend.Canvas do
   @doc """
   Saves the contents of a canvas to a png image file on disk.
 
-  The `path` is a filename (e.g. `"out.png"`). 
+  The `path` is a filename (e.g. `"out.png"`).
 
   Returns `:ok` on success or `{:error, reason}` if the image could not be
   written.
@@ -110,16 +110,13 @@ defmodule Blendend.Canvas do
 
       {:error, reason} ->
         raise Error.new(:canvas_save, reason)
-
-      other ->
-        raise Error.new(:canvas_save, other)
     end
   end
 
   @doc """
   Saves the contents of a canvas to an image file on disk in QOI format.
 
-  The `path` is a filename (e.g. `"out.qoi"`). 
+  The `path` is a filename (e.g. `"out.qoi"`).
 
   Returns `:ok` on success or `{:error, reason}` if writing fails.
 
@@ -162,7 +159,7 @@ defmodule Blendend.Canvas do
       iex> alias Blendend.Style.Color
       iex> alias Blendend.Canvas
       iex> c = Canvas.new!(100, 100)
-      iex> :ok = Canvas.clear(c, fill: Color.rgb!(0, 0, 0)) 
+      iex> :ok = Canvas.clear(c, fill: Color.rgb!(0, 0, 0))
 
   The exact shape of the options is the same as the shape–drawing functions in
   `Blendend.Canvas.Fill.path/3`.
