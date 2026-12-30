@@ -28,6 +28,47 @@ static bool parse_atom_enum(ErlNifEnv* env,
 	}
 	return false;
 }
+
+// Reads a double (or int64) from Erlang and converts to float
+inline bool get_float(ErlNifEnv* env, ERL_NIF_TERM term, float* out)
+{
+	double d;
+	if(enif_get_double(env, term, &d)) {
+		*out = static_cast<float>(d);
+		return true;
+	}
+	ErlNifSInt64 i;
+	if(enif_get_int64(env, term, &i)) {
+		*out = static_cast<float>(i);
+		return true;
+	}
+	return false;
+}
+
+inline bool parse_dash_array(ErlNifEnv* env, ERL_NIF_TERM term, std::vector<float>* out)
+{
+	if(!enif_is_list(env, term))
+		return false;
+
+	unsigned len = 0;
+	if(!enif_get_list_length(env, term, &len))
+		return false;
+
+	out->clear();
+	out->reserve(len);
+
+	ERL_NIF_TERM list = term, head, tail;
+	while(enif_get_list_cell(env, list, &head, &tail)) {
+		float v = 0.0f;
+		if(!get_float(env, head, &v) || v < 0.0f)
+			return false;
+		out->push_back(v);
+		list = tail;
+	}
+
+	return true;
+}
+
 inline bool parse_cap(ErlNifEnv* env, ERL_NIF_TERM term, BLStrokeCap* out)
 {
 	static constexpr std::array<std::pair<std::string_view, BLStrokeCap>, 6> kCaps = {{
@@ -62,22 +103,6 @@ bool set_opt(ErlNifEnv* env, ERL_NIF_TERM term, Parser parser, Setter setter)
 		return false;
 	setter(val);
 	return true;
-}
-
-// Reads a double (or int64) from Erlang and converts to float
-inline bool get_float(ErlNifEnv* env, ERL_NIF_TERM term, float* out)
-{
-	double d;
-	if(enif_get_double(env, term, &d)) {
-		*out = static_cast<float>(d);
-		return true;
-	}
-	ErlNifSInt64 i;
-	if(enif_get_int64(env, term, &i)) {
-		*out = static_cast<float>(i);
-		return true;
-	}
-	return false;
 }
 
 inline ERL_NIF_TERM make_result_ok(ErlNifEnv* env, ERL_NIF_TERM term)
