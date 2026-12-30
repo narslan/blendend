@@ -2,91 +2,85 @@
 #include <blend2d/blend2d.h>
 #include <cstdint>
 #include <erl_nif.h>
-#include <memory>
 #include <new>
 
 template <typename T>
 struct NifResource {
-	// Resource type is shared per T, initialized when open/2 is called.
-	static inline ErlNifResourceType* type = nullptr;
+  static inline ErlNifResourceType* type = nullptr;
 
-	// Recover the original `enif_alloc_resource` pointer stored right before `T*`
-	static void* raw_from_ptr(T* res)
-	{
-		return *(reinterpret_cast<void**>(res) - 1);
-	}
+  struct alignas(T) AlignedStorage {
+    void* raw;
+    alignas(T) unsigned char storage[sizeof(T)];
+  };
 
-	// Align `raw` to `alignof(T)` while leaving room for a `void*` back-pointer
-	static T* ptr_from_raw(void* raw)
-	{
-		constexpr size_t kAlign = alignof(T) < alignof(void*) ? alignof(void*) : alignof(T);
-		void* p = static_cast<char*>(raw) + sizeof(void*);
-		size_t space = sizeof(T) + kAlign;
-		void* aligned = std::align(kAlign, sizeof(T), p, space);
-		return static_cast<T*>(aligned);
-	}
+  static AlignedStorage* slot_from_raw(void* raw) noexcept
+  {
+    constexpr uintptr_t kAlign = alignof(AlignedStorage);
+    uintptr_t addr = reinterpret_cast<uintptr_t>(raw);
+    uintptr_t aligned = (addr + kAlign - 1) & ~(kAlign - 1);
+    return reinterpret_cast<AlignedStorage*>(aligned);
+  }
 
-	static void dtor([[maybe_unused]] ErlNifEnv* env, void* obj)
-	{
-		T* res = ptr_from_raw(obj);
-		if(res) {
-			res->destroy();
-			res->~T();
-		}
-	}
+  static void* raw_from_ptr(T* res) noexcept
+  {
+    auto* base = reinterpret_cast<unsigned char*>(res) - offsetof(AlignedStorage, storage);
+    return reinterpret_cast<AlignedStorage*>(base)->raw;
+  }
 
-	static int open(ErlNifEnv* env, const char* module_name, const char* name)
-	{
-		ErlNifResourceFlags flags =
-		    static_cast<ErlNifResourceFlags>(ERL_NIF_RT_CREATE | ERL_NIF_RT_TAKEOVER);
+  static void dtor([[maybe_unused]] ErlNifEnv* env, void* obj)
+  {
+    auto* slot = slot_from_raw(obj);
+    T* res = std::launder(reinterpret_cast<T*>(slot->storage));
+    res->destroy();
+    res->~T();
+  }
 
-		type = enif_open_resource_type(env, module_name, name, &dtor, flags, nullptr);
+  static int open(ErlNifEnv* env, const char* module_name, const char* name)
+  {
+    auto flags = static_cast<ErlNifResourceFlags>(ERL_NIF_RT_CREATE | ERL_NIF_RT_TAKEOVER);
+    type = enif_open_resource_type(env, module_name, name, &dtor, flags, nullptr);
+    return type ? 0 : -1;
+  }
 
-		return type ? 0 : -1;
-	}
+  static T* get(ErlNifEnv* env, ERL_NIF_TERM term)
+  {
+    void* obj = nullptr;
+    if(!enif_get_resource(env, term, type, &obj) || !obj)
+      return nullptr;
+    return std::launder(reinterpret_cast<T*>(slot_from_raw(obj)->storage));
+  }
 
-	static T* get(ErlNifEnv* env, ERL_NIF_TERM term)
-	{
-		void* raw = nullptr;
-		if(!enif_get_resource(env, term, type, &raw) || !raw)
-			return nullptr;
-		return ptr_from_raw(raw);
-	}
+  static T* alloc()
+  {
+    if(!type)
+      return nullptr;
 
-	static T* alloc()
-	{
-		if(!type)
-			return nullptr;
+    void* raw = enif_alloc_resource(type, sizeof(AlignedStorage) + alignof(AlignedStorage));
+    if(!raw)
+      return nullptr;
 
-		constexpr size_t kAlign = alignof(T) < alignof(void*) ? alignof(void*) : alignof(T);
-		void* raw = enif_alloc_resource(type, sizeof(T) + kAlign + sizeof(void*));
-		if(!raw)
-			return nullptr;
+    auto* slot = slot_from_raw(raw);
+    slot->raw = raw;
+    return new(slot->storage) T();
+  }
 
-		T* res = ptr_from_raw(raw);
-		*(reinterpret_cast<void**>(res) - 1) = raw;
-		new(res) T();
-		return res;
-	}
+  static ERL_NIF_TERM make(ErlNifEnv* env, T* res)
+  {
+    void* raw = raw_from_ptr(res);
+    ERL_NIF_TERM term = enif_make_resource(env, raw);
+    enif_release_resource(raw);
+    return term;
+  }
 
-	// Box the resource into a term & hand ownership to BEAM.
-	static ERL_NIF_TERM make(ErlNifEnv* env, T* res)
-	{
-		void* raw = raw_from_ptr(res);
-		ERL_NIF_TERM term = enif_make_resource(env, raw);
-		enif_release_resource(raw);
-		return term;
-	}
+  static void keep(T* res)
+  {
+    if(res)
+      enif_keep_resource(raw_from_ptr(res));
+  }
 
-	static void keep(T* res)
-	{
-		if(res)
-			enif_keep_resource(raw_from_ptr(res));
-	}
-
-	static void release(T* res)
-	{
-		if(res)
-			enif_release_resource(raw_from_ptr(res));
-	}
+  static void release(T* res)
+  {
+    if(res)
+      enif_release_resource(raw_from_ptr(res));
+  }
 };

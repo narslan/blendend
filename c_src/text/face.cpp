@@ -129,27 +129,22 @@ ERL_NIF_TERM face_get_feature_tags(ErlNifEnv* env, int argc, const ERL_NIF_TERM 
 
 ERL_NIF_TERM face_has_glyph(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-	uint32_t cp = 0;
-	if(argc != 2 || !enif_get_uint(env, argv[1], &cp)) {
-		return enif_make_badarg(env);
-	}
+  uint32_t cp = 0;
+  if(argc != 2 || !enif_get_uint(env, argv[1], &cp)) {
+    return enif_make_badarg(env);
+  }
 
-	auto face = NifResource<FontFace>::get(env, argv[0]);
-	if(face == nullptr) {
-		return make_result_error(env, "face_has_glyph_invalid_face");
-	}
+  auto face = NifResource<FontFace>::get(env, argv[0]);
+  if(face == nullptr) {
+    return make_result_error(env, "face_has_glyph_invalid_face");
+  }
 
-	BLBitSetCore bs;
-	bl_bit_set_init(&bs);
+  BLCoverageSet coverage;
+  BLResult res = face->value.get_cmap_coverage(&coverage);
+  if(res != BL_SUCCESS) {
+    return make_result_error(env, "get_cmap_coverage_failed");
+  }
 
-	BLResult res = face->value.get_character_coverage(&bs);
-	if(res != BL_SUCCESS) {
-		bl_bit_set_reset(&bs);
-		return make_result_error(env, "get_character_coverage_failed");
-	}
-
-	bool has = bl_bit_set_has_bit(&bs, cp);
-	bl_bit_set_reset(&bs);
-
-	return enif_make_atom(env, has ? "true" : "false");
+  bool has = coverage.contains(cp);
+  return enif_make_atom(env, has ? "true" : "false");
 }
