@@ -146,8 +146,9 @@ ERL_NIF_TERM draw_shape_template(ErlNifEnv* env,
 
 	// ---- Style ----
 	Style style;
-	parse_style(env, argv, argc, argc - (opts ? 1 : 0), &style);
-
+	if(opts && !parse_style(env, argv, argc, argc - 1, &style)) {
+		return make_result_error(env, "draw_shape_invalid_style");
+	}
 	// ---- Apply style ----
 	canvas->ctx.save();
 	BLResult result = BL_SUCCESS;
@@ -334,7 +335,9 @@ draw_text_or_glyph_template(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[],
 	// style (optional)
 	if(argc > 5) {
 		Style style;
-		parse_style(env, argv, argc, 5, &style);
+		if(!parse_style(env, argv, argc, 5, &style)) {
+			return make_result_error(env, "draw_text_or_glyph_invalid_style");
+		}
 		canvas->ctx.save();
 		style.apply(&canvas->ctx);
 	}
