@@ -159,22 +159,10 @@ defmodule Blendend.Canvas do
 
   @doc """
   Clears the entire canvas.
-
-  Without options, the canvas is cleared to whatever `blend2d` considers the
-  default (transparent black).
-
-  With options, the call behaves like a full–canvas fill using the given
-  style (for example a solid background color).
-
-  Note: `fill:` goes through the normal Blend2D compositing pipeline (default
-  `comp_op: :src_over`). This means `fill: Color.rgb!(..., 0)` (fully
-  transparent) will not necessarily overwrite existing pixels. If you want a
-  deterministic "wipe" with a specific color (including alpha 0), either call
-  `clear/1` with no options or use `comp_op: :src_copy`:
-
-      iex> c = Blendend.Canvas.new!(100, 100)
-      iex> :ok = Blendend.Canvas.clear(c, fill: Blendend.Style.Color.rgb!(255, 255, 255))
-      iex> :ok = Blendend.Canvas.clear(c, fill: Blendend.Style.Color.rgb!(0, 0, 0, 0), comp_op: :src_copy)
+      iex> alias Blendend.Style.Color
+      iex> alias Blendend.Canvas
+      iex> c = Canvas.new!(100, 100)
+      iex> :ok = Canvas.clear(c, fill: Color.rgb!(0, 0, 0)) 
 
   The exact shape of the options is the same as the shape–drawing functions in
   `Blendend.Canvas.Fill.path/3`.
@@ -481,35 +469,41 @@ defmodule Blendend.Canvas do
     end
   end
 
-  @doc """
-  Blits an image onto the canvas at the given coordinates.
+  @doc false
+  @spec global_alpha(t()) :: {:ok, float()} | {:error, term()}
+  def global_alpha(canvas),
+    do: Native.canvas_get_global_alpha(canvas)
 
-  This copies the pixels of `image` so its top-left lands on `{x, y}` without
-  scaling or tiling.
+  @doc false
+  @spec global_alpha!(t()) :: float()
+  def global_alpha!(canvas) do
+    case global_alpha(canvas) do
+      {:ok, alpha} -> alpha
+      {:error, reason} -> raise Error.new(:canvas_global_alpha, reason)
+    end
+  end
 
-  ## Examples
+  @doc false
+  @spec set_global_alpha(t(), number()) :: :ok | {:error, term()}
+  def set_global_alpha(canvas, alpha) when is_number(alpha),
+    do: Native.canvas_set_global_alpha(canvas, alpha * 1.0)
 
-      {:ok, canvas} = Blendend.Canvas.new(200, 200)
-      {:ok, image} = Blendend.Image.from_file("path/to/image.png")
-      :ok = Blendend.Canvas.blit_image(canvas, image, 24, 32)
-  """
-  @spec blit_image(t(), Image.t(), number(), number()) :: :ok | {:error, term()}
-  def blit_image(canvas, image, x, y),
-    do: Native.canvas_blit_image(canvas, image, x * 1.0, y * 1.0)
-
-  @doc """
-  Same as `blit_image/4`, but raises on failure and returns the canvas.
-  """
-  @spec blit_image!(t(), Image.t(), number(), number()) :: t()
-  def blit_image!(canvas, image, x, y) do
-    case blit_image(canvas, image, x, y) do
+  @doc false
+  @spec set_global_alpha!(t(), number()) :: t()
+  def set_global_alpha!(canvas, alpha) when is_number(alpha) do
+    case set_global_alpha(canvas, alpha) do
       :ok -> canvas
-      {:error, reason} -> raise Error.new(:canvas_blit_image, reason)
+      {:error, reason} -> raise Error.new(:canvas_set_global_alpha, reason)
     end
   end
 
   @doc """
-  Blits an image scaled to the rectangle `{x, y, w, h}`.
+  Blits an image onto the canvas at `{x, y}`.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
 
   The image is resampled to fit the destination rectangle.
 
@@ -519,19 +513,80 @@ defmodule Blendend.Canvas do
       {:ok, image} = Blendend.Image.from_file("path/to/image.png")
       :ok = Blendend.Canvas.blit_image(canvas, image, 10, 10, 80, 40)
   """
-  @spec blit_image(t(), Image.t(), number(), number(), number(), number()) ::
-          :ok | {:error, term()}
-  def blit_image(canvas, image, x, y, w, h),
-    do: Native.canvas_blit_image_scaled(canvas, image, x * 1.0, y * 1.0, w * 1.0, h * 1.0)
+  @spec blit_image(t(), Image.t(), number(), number(), keyword()) :: :ok | {:error, term()}
+  def blit_image(canvas, image, x, y, opts \\ []) when is_list(opts) do
+    do_blit_with_opts(canvas, opts, fn ->
+      Native.canvas_blit_image(canvas, image, x * 1.0, y * 1.0)
+    end)
+  end
 
   @doc """
-  Same as `blit_image/6`, but raises on failure and returns the canvas.
+  Same as `blit_image/5`, but raises on failure and returns the canvas.
   """
-  @spec blit_image!(t(), Image.t(), number(), number(), number(), number()) :: t()
-  def blit_image!(canvas, image, x, y, w, h) do
-    case blit_image(canvas, image, x, y, w, h) do
+  @spec blit_image!(t(), Image.t(), number(), number(), keyword()) :: t()
+  def blit_image!(canvas, image, x, y, opts \\ []) when is_list(opts) do
+    case blit_image(canvas, image, x, y, opts) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_blit_image, reason)
+    end
+  end
+
+  @doc """
+  Blits an image scaled to the rectangle `{x, y, w, h}`.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+  """
+  @spec blit_image(t(), Image.t(), number(), number(), number(), number(), keyword()) ::
+          :ok | {:error, term()}
+  def blit_image(canvas, image, x, y, w, h, opts \\ []) when is_list(opts) do
+    do_blit_with_opts(canvas, opts, fn ->
+      Native.canvas_blit_image_scaled(canvas, image, x * 1.0, y * 1.0, w * 1.0, h * 1.0)
+    end)
+  end
+
+  @doc """
+  Same as `blit_image/7`, but raises on failure and returns the canvas.
+  """
+  @spec blit_image!(t(), Image.t(), number(), number(), number(), number(), keyword()) :: t()
+  def blit_image!(canvas, image, x, y, w, h, opts \\ []) when is_list(opts) do
+    case blit_image(canvas, image, x, y, w, h, opts) do
       :ok -> canvas
       {:error, reason} -> raise Error.new(:canvas_blit_image_scaled, reason)
+    end
+  end
+
+  defp do_blit_with_opts(_canvas, [], blit_fun), do: blit_fun.()
+
+  defp do_blit_with_opts(canvas, opts, blit_fun) do
+    comp_op = Keyword.get(opts, :comp_op)
+    alpha = Keyword.get(opts, :alpha)
+
+    if is_nil(comp_op) and is_nil(alpha) do
+      blit_fun.()
+    else
+      with :ok <- save_state(canvas) do
+        try do
+          with :ok <- maybe_set_comp_op(canvas, comp_op),
+               :ok <- maybe_set_alpha(canvas, alpha) do
+            blit_fun.()
+          end
+        after
+          restore_state(canvas)
+        end
+      end
+    end
+  end
+
+  defp maybe_set_comp_op(_canvas, nil), do: :ok
+  defp maybe_set_comp_op(canvas, op), do: set_comp_op(canvas, op)
+
+  defp maybe_set_alpha(_canvas, nil), do: :ok
+
+  defp maybe_set_alpha(canvas, alpha) do
+    with {:ok, current} <- global_alpha(canvas) do
+      set_global_alpha(canvas, current * alpha)
     end
   end
 
@@ -621,8 +676,8 @@ defmodule Blendend.Canvas do
   @doc """
   Applies the given matrix to the canvas' user transform.
 
-  This composes the current transform with the provided `Blendend.Matrix2D.t()`,
-  using blend2d's `BLContext::applyTransform`. The canvas is mutated in-place.
+  This composes the current transform with the provided `Blendend.Matrix2D.t()`.
+  The canvas is mutated in-place.
   """
   @spec apply_transform(t(), Matrix2D.t()) :: :ok | {:error, term()}
   def apply_transform(canvas, matrix),
@@ -700,6 +755,20 @@ defmodule Blendend.Canvas do
     case set_fill_rule(canvas, rule) do
       :ok -> canvas
       {:error, reason} -> raise Error.new(:canvas_set_fill_rule, reason)
+    end
+  end
+
+  @doc false
+  @spec set_comp_op(t(), atom()) :: :ok | {:error, term()}
+  def set_comp_op(canvas, op) when is_atom(op),
+    do: Native.canvas_set_comp_op(canvas, op)
+
+  @doc false
+  @spec set_comp_op!(t(), atom()) :: t()
+  def set_comp_op!(canvas, op) when is_atom(op) do
+    case set_comp_op(canvas, op) do
+      :ok -> canvas
+      {:error, reason} -> raise Error.new(:canvas_set_comp_op, reason)
     end
   end
 end

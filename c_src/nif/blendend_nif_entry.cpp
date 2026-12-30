@@ -91,6 +91,9 @@ MAKE_TERM(canvas_blit_image)
 MAKE_TERM(canvas_blit_image_scaled)
 MAKE_TERM(canvas_fill_mask)
 MAKE_TERM(canvas_blur_path)
+MAKE_TERM(canvas_set_comp_op)
+MAKE_TERM(canvas_get_global_alpha)
+MAKE_TERM(canvas_set_global_alpha)
 
 MAKE_TERM(canvas_to_png_base64)
 MAKE_TERM(canvas_to_png)
@@ -104,10 +107,11 @@ MAKE_TERM(image_read_mask_from_data)
 MAKE_TERM(image_get_pixel)
 MAKE_TERM(image_decode_qoi)
 MAKE_TERM(image_blur)
-
+MAKE_TERM(image_from_canvas)
 // Styles
 MAKE_TERM(color)
 MAKE_TERM(color_components)
+MAKE_TERM(color_set_alpha)
 MAKE_TERM(gradient_linear)
 MAKE_TERM(gradient_radial)
 MAKE_TERM(gradient_conic)
@@ -216,6 +220,7 @@ MAKE_DRAW_NIF(canvas_stroke_rect_array, BLSpan<const BLRect>, stroke_rect_array)
 MAKE_TERM(face_load)
 MAKE_TERM(face_design_metrics)
 MAKE_TERM(face_get_feature_tags)
+MAKE_TERM(face_has_glyph)
 
 MAKE_TERM(font_create)
 MAKE_TERM(font_create_with_features)
@@ -229,9 +234,7 @@ MAKE_TERM(font_get_glyph_bounds)
 MAKE_TERM(font_get_feature_settings)
 
 MAKE_TERM(glyph_buffer_new)
-MAKE_TERM(glyph_buffer_set_utf8_text)
 MAKE_TERM(glyph_run_new)
-MAKE_TERM(glyph_run_info)
 MAKE_TERM(glyph_run_inspect)
 MAKE_TERM(glyph_run_slice)
 
@@ -277,6 +280,9 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_fill_path, 3, 0) \
 	X(canvas_stroke_path, 2, 0) \
 	X(canvas_stroke_path, 3, 0) \
+	X(canvas_set_comp_op, 2, 0) \
+	X(canvas_get_global_alpha, 1, 0) \
+    X(canvas_set_global_alpha, 2, 0) \
 	/* Image */ \
 	X(image_size, 1, 0) \
 	X(image_read_from_data, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
@@ -284,9 +290,11 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(image_get_pixel, 3, 0) \
 	X(image_decode_qoi, 1, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
 	X(image_blur, 2, ERL_NIF_DIRTY_JOB_CPU_BOUND) \
+	X(image_from_canvas, 1, 0) \
 	/* Styles */ \
 	X(color, 4, 0) \
 	X(color_components, 1, 0) \
+	X(color_set_alpha, 2, 0) \
 	X(gradient_linear, 4, 0) \
 	X(gradient_radial, 6, 0) \
 	X(gradient_conic, 3, 0) \
@@ -300,7 +308,7 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(pattern_set_extend, 2, 0) \
 	/* Geometries */ \
 	X(path_new, 0, 0) \
-	X(path_set_vertex_at, 4, 0) \
+	X(path_set_vertex_at, 5, 0) \
 	X(path_vertex_count, 1, 0) \
 	X(path_move_to, 3, 0) \
 	X(path_line_to, 3, 0) \
@@ -326,7 +334,12 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(path_add_path, 2, 0) \
 	X(path_add_path_transform, 3, 0) \
 	X(path_add_stroked_path, 3, 0) \
+	X(path_add_stroked_path, 4, 0) \
+	X(path_add_stroked_path, 5, 0) \
+	X(path_translate, 3, 0) \
+	X(path_translate, 4, 0) \
 	X(path_transform, 2, 0) \
+	X(path_transform, 3, 0) \
 	X(path_vertex_at, 2, 0) \
 	X(path_shrink, 1, 0) \
 	X(path_debug_dump, 1, 0) \
@@ -409,11 +422,12 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_stroke_rect_array, 2, 0) \
 	X(canvas_stroke_rect_array, 3, 0) \
 	/* Font/Text */ \
-	X(font_create, 2, 0) \
-	X(font_create_with_features, 3, 0) \
 	X(face_load, 1, 0) \
 	X(face_design_metrics, 1, 0) \
 	X(face_get_feature_tags, 1, 0) \
+	X(face_has_glyph, 2, 0) \
+	X(font_create, 2, 0) \
+	X(font_create_with_features, 3, 0) \
 	X(font_metrics, 1, 0) \
 	X(font_shape, 2, 0) \
 	X(font_get_matrix, 1, 0) \
@@ -426,14 +440,12 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(canvas_fill_utf8_text, 6, 0) \
 	X(canvas_stroke_utf8_text, 5, 0) \
 	X(canvas_stroke_utf8_text, 6, 0) \
-	X(glyph_buffer_new, 0, 0) \
-	X(glyph_run_new, 1, 0) \
-	X(glyph_buffer_set_utf8_text, 2, 0) \
+	X(glyph_buffer_new, 1, 0) \
 	X(fill_glyph_run, 5, 0) \
 	X(fill_glyph_run, 6, 0) \
 	X(stroke_glyph_run, 5, 0) \
 	X(stroke_glyph_run, 6, 0) \
-	X(glyph_run_info, 1, 0) \
+	X(glyph_run_new, 1, 0) \
 	X(glyph_run_inspect, 1, 0) \
 	X(glyph_run_slice, 3, 0)
 

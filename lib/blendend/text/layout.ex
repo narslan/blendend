@@ -34,13 +34,12 @@ defmodule Blendend.Text.Layout do
       }
   """
   @spec measure(Font.t(), String.t()) :: map()
-  def measure(font, string) do
+  def measure(font, text) do
     gb =
-      GlyphBuffer.new!()
-      |> GlyphBuffer.set_utf8_text!(string)
+      GlyphBuffer.new!(text)
       |> Font.shape!(font)
 
-    Font.get_text_metrics!(font, gb)
+    Font.text_metrics!(font, gb)
   end
 
   @doc """

@@ -72,5 +72,18 @@ defmodule Blendend do
         comp_op: :multiply
       )
 
+  ## Alpha & Color Scale Conventions
+
+  `blendend` follows standard 2D graphics conventions (matching Blend2D and HTML5 Canvas)
+  with two distinct numeric scales depending on context:
+
+  * **8-bit color channels (`0..255`):** Color constructors such as
+    `Blendend.Style.Color.rgb/3` and `Blendend.Style.Color.rgb/4` take integer channel
+    values from `0` to `255` (e.g. `rgb(255, 128, 0, 200)`).
+  * **Normalized opacity & coverage (`0.0..1.0`):** Opacity multipliers and coverage
+    values, including `alpha:` and `stroke_alpha:` style options,
+    `Blendend.Draw.with_alpha/2`, `Blendend.Draw.blit_image/4` (`alpha:`),
+    `Blendend.Canvas.blit_image/5` (`alpha:`), and `Blendend.Mask` operations take
+    normalized floats from `0.0` (transparent) to `1.0` (opaque).
   """
 end

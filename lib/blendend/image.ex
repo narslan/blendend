@@ -62,6 +62,21 @@ defmodule Blendend.Image do
     do: Native.image_read_from_data(bin)
 
   @doc """
+  Same as `from_data/1`, but returns the image directly.
+
+  On success, returns `image`.
+
+  On failure, raises `Blendend.Error`.
+  """
+  @spec from_data!(binary()) :: t()
+  def from_data!(bin) when is_binary(bin) do
+    case from_data(bin) do
+      {:ok, img} -> img
+      {:error, reason} -> raise Error.new(:image_from_data, reason)
+    end
+  end
+
+  @doc """
   Returns the image size in pixels.
 
   On success, returns `{:ok, {width, height}}` where dimensions are in pixels.
@@ -176,4 +191,21 @@ defmodule Blendend.Image do
   @spec from_data_a8(binary(), atom()) :: {:ok, t()} | {:error, term()}
   def from_data_a8(bin, channel \\ :red) when is_binary(bin) and is_atom(channel),
     do: Native.image_read_mask_from_data(bin, channel)
+
+  @doc """
+  Creates an independent `Blendend.Image` snapshot from a `Blendend.Canvas`.
+  """
+  @spec from_canvas(Blendend.Canvas.t()) :: {:ok, t()} | {:error, term()}
+  def from_canvas(canvas), do: Native.image_from_canvas(canvas)
+
+  @doc """
+  Same as `from_canvas/1`, but returns the image directly or raises on error.
+  """
+  @spec from_canvas!(Blendend.Canvas.t()) :: t()
+  def from_canvas!(canvas) do
+    case from_canvas(canvas) do
+      {:ok, img} -> img
+      {:error, reason} -> raise Error.new(:image_from_canvas, reason)
+    end
+  end
 end

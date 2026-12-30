@@ -21,34 +21,6 @@ ERL_NIF_TERM glyph_run_new(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	return make_result_ok(env, NifResource<GlyphRun>::make(env, gr));
 }
 
-ERL_NIF_TERM glyph_run_info(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
-{
-	if(argc != 1) {
-		return enif_make_badarg(env);
-	}
-
-	auto gr = NifResource<GlyphRun>::get(env, argv[0]);
-	if(gr == nullptr) {
-		return make_result_error(env, "glyph_run_info_invalid_glyph_run");
-	}
-
-	const BLGlyphRun& run = gr->run;
-
-	ERL_NIF_TERM map = enif_make_new_map(env);
-
-	auto put = [&](const char* key, ERL_NIF_TERM value) {
-		enif_make_map_put(env, map, enif_make_atom(env, key), value, &map);
-	};
-
-	put("size", enif_make_ulong(env, (unsigned long)run.size));
-	put("placement_type", enif_make_uint(env, run.placement_type));
-	put("glyph_advance", enif_make_int(env, run.glyph_advance));
-	put("placement_advance", enif_make_int(env, run.placement_advance));
-	put("flags", enif_make_uint(env, run.flags));
-
-	return make_result_ok(env, map);
-}
-
 static ERL_NIF_TERM placement_type_atom(ErlNifEnv* env, uint8_t t)
 {
 	switch(t) {

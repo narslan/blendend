@@ -59,6 +59,10 @@ defmodule Blendend.Native do
   def canvas_blit_image_scaled(_c, _img, _x, _y, _w, _h),
     do: :erlang.nif_error(:nif_not_loaded)
 
+  def canvas_set_comp_op(_canvas, _op), do: :erlang.nif_error(:nif_not_loaded)
+  def canvas_get_global_alpha(_canvas), do: :erlang.nif_error(:nif_not_loaded)
+  def canvas_set_global_alpha(_canvas, _alpha), do: :erlang.nif_error(:nif_not_loaded)
+
   # ------------------------
   # Image
   # ------------------------
@@ -68,11 +72,15 @@ defmodule Blendend.Native do
   def image_get_pixel(_image, _x, _y), do: :erlang.nif_error(:nif_not_loaded)
   def image_decode_qoi(_binary), do: :erlang.nif_error(:nif_not_loaded)
   def image_blur(_image, _sigma), do: :erlang.nif_error(:nif_not_loaded)
+  def image_from_canvas(_canvas), do: :erlang.nif_error(:nif_not_loaded)
 
   # ------------------------
   # Styles
   # ------------------------
   def color(_r, _g, _b, _a), do: :erlang.nif_error(:nif_not_loaded)
+  def color_components(_color), do: :erlang.nif_error(:nif_not_loaded)
+  def color_set_alpha(_color, _alpha), do: :erlang.nif_error(:nif_not_loaded)
+
   def gradient_linear(_x0, _y0, _x1, _y1), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_radial(_x0, _y0, _x1, _y1, _r0, _r1), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_conic(_cx, _cy, _angle), do: :erlang.nif_error(:nif_not_loaded)
@@ -80,8 +88,6 @@ defmodule Blendend.Native do
   def gradient_set_extend(_grad, _extend_mode), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_set_transform(_grad, _matrix), do: :erlang.nif_error(:nif_not_loaded)
   def gradient_reset_transform(_grad), do: :erlang.nif_error(:nif_not_loaded)
-
-  def color_components(_color), do: :erlang.nif_error(:nif_not_loaded)
 
   def pattern_create(_img), do: :erlang.nif_error(:nif_not_loaded)
   def pattern_set_extend(_pattern, _extend_mode), do: :erlang.nif_error(:nif_not_loaded)
@@ -345,6 +351,7 @@ defmodule Blendend.Native do
   def face_load(_path), do: :erlang.nif_error(:nif_not_loaded)
   def face_design_metrics(_face), do: :erlang.nif_error(:nif_not_loaded)
   def face_get_feature_tags(_face), do: :erlang.nif_error(:nif_not_loaded)
+  def face_has_glyph(_face, _cp), do: :erlang.nif_error(:nif_not_loaded)
 
   def font_create(_face, _size), do: :erlang.nif_error(:nif_not_loaded)
   def font_create_with_features(_face, _size, _features), do: :erlang.nif_error(:nif_not_loaded)
@@ -375,8 +382,8 @@ defmodule Blendend.Native do
   def canvas_stroke_utf8_text(_canvas, _font, _x, _y, _text, _opts),
     do: :erlang.nif_error(:nif_not_loaded)
 
-  def glyph_buffer_new(), do: :erlang.nif_error(:nif_not_loaded)
-  def glyph_buffer_set_utf8_text(_gb, _text), do: :erlang.nif_error(:nif_not_loaded)
+  def glyph_buffer_new(_text), do: :erlang.nif_error(:nif_not_loaded)
+
   def glyph_run_new(_gb), do: :erlang.nif_error(:nif_not_loaded)
 
   def fill_glyph_run(_c, _font, _x, _y, _glyph_run),
@@ -391,7 +398,6 @@ defmodule Blendend.Native do
   def stroke_glyph_run(_c, _font, _x, _y, _glyph_run, _opts),
     do: :erlang.nif_error(:nif_not_loaded)
 
-  def glyph_run_info(_gb), do: :erlang.nif_error(:nif_not_loaded)
   def glyph_run_inspect(_gb), do: :erlang.nif_error(:nif_not_loaded)
   def glyph_run_slice(_gb, _start, _count), do: :erlang.nif_error(:nif_not_loaded)
 end

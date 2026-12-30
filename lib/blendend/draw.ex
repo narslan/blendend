@@ -167,6 +167,16 @@ defmodule Blendend.Draw do
   def hsv(h, s, v, a \\ 255), do: Blendend.Style.Color.from_hsv(h, s, v, a)
 
   @doc """
+  Reads or updates the alpha channel (`0..255`) of a `Blendend.Style.Color` resource.
+
+  Forms:
+    * `alpha(color)` – returns the current alpha (`0..255`), raising on error.
+    * `alpha(color, a)` – returns a new color resource with alpha set to `a` (`0..255`).
+  """
+  def alpha(color), do: Blendend.Style.Color.alpha!(color)
+  def alpha(color, a), do: Blendend.Style.Color.alpha(color, a)
+
+  @doc """
   Top–level entry point for Blendend drawings.
 
   `draw/3` and `draw/4` create a new `Blendend.Canvas`, make it the *current*
@@ -1390,5 +1400,78 @@ defmodule Blendend.Draw do
     canvas = get_canvas()
     Blendend.Effects.shadow_path!(canvas, path, dx, dy, sigma, opts)
     canvas
+  end
+
+  @doc """
+  Temporarily applies a compositing operator (`:src_over`, `:multiply`, `:modulate`, etc.)
+  to the current canvas while evaluating the `do` block, restoring state afterward.
+  """
+  defmacro with_comp_op(op, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_comp_op(c, unquote(op))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
+
+  @doc """
+  Temporarily applies a global alpha (`0.0..1.0`) to the current canvas while
+  evaluating the `do` block, restoring the previous context state afterward.
+
+  ## Examples
+
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+        blit_image img, 80, 80
+      end
+        
+      #Nested `with_alpha` blocks multiply together (`outer_alpha * inner_alpha`).
+      with_alpha 0.5 do
+        circle 100, 100, 40, fill: rgb(255, 0, 0)
+
+        with_alpha 0.5 do
+          # Effective alpha is 0.25
+          blit_image img, 80, 80
+        end
+      end
+  """
+  defmacro with_alpha(alpha, do: body) do
+    quote do
+      c = Blendend.Draw.get_canvas()
+      current = Blendend.Canvas.global_alpha!(c)
+      :ok = Blendend.Canvas.save_state(c)
+      :ok = Blendend.Canvas.set_global_alpha(c, current * unquote(alpha))
+
+      try do
+        unquote(body)
+      after
+        :ok = Blendend.Canvas.restore_state(c)
+      end
+    end
+  end
+
+  @doc """
+  Blits a `Blendend.Image` scaled into `{x, y, w, h}` on the current canvas.
+
+  Options:
+    * `:comp_op` – compositing operator atom (e.g. `:multiply`, `:modulate`, `:src_in`)
+    * `:alpha` – opacity multiplier in `0.0..1.0`
+
+  Context changes are automatically scoped with `save_state`/`restore_state`.
+  """
+  def blit_image(img, x, y, opts \\ []) do
+    Blendend.Canvas.blit_image!(get_canvas(), img, x, y, opts)
+    :ok
+  end
+
+  def blit_image(img, x, y, w, h, opts \\ []) do
+    Blendend.Canvas.blit_image!(get_canvas(), img, x, y, w, h, opts)
+    :ok
   end
 end

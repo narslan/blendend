@@ -83,20 +83,18 @@ defmodule Blendend.NifSafetyTest do
     text = "Hamburgefonts 0123456789"
 
     gb0 =
-      Blendend.Text.GlyphBuffer.new!()
-      |> Blendend.Text.GlyphBuffer.set_utf8_text!(text)
+      Blendend.Text.GlyphBuffer.new!(text)
 
-    Blendend.Text.Font.shape!(gb0, font)
+    Blendend.Text.Font.shape!(font, gb0)
 
     times_us =
       for _ <- 1..100 do
         gb =
-          Blendend.Text.GlyphBuffer.new!()
-          |> Blendend.Text.GlyphBuffer.set_utf8_text!(text)
+          Blendend.Text.GlyphBuffer.new!(text)
 
         {t, _} =
           :timer.tc(fn ->
-            Blendend.Text.Font.shape!(gb, font)
+            Blendend.Text.Font.shape!(font, gb)
           end)
 
         t

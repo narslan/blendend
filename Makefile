@@ -29,10 +29,13 @@ endif
 
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),Darwin)
+	JOBS ?= $(shell sysctl -n hw.ncpu)
   CPPFLAGS += -undefined dynamic_lookup -flat_namespace
 else
+	JOBS ?= $(shell nproc)
   LDFLAGS += -ldl -lm -lrt
 endif
+
 
 all: $(NIF_PATH)
 	@ echo > /dev/null
@@ -51,7 +54,7 @@ $(BLEND2D_LIB): $(BLEND2D_DIR)/CMakeLists.txt
 		-DCMAKE_BUILD_TYPE=$(CMAKE_BUILD_TYPE) \
 		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
 		-DBLEND2D_STATIC=ON
-	cmake --build $(BLEND2D_BUILD) --config $(CMAKE_BUILD_TYPE) -j
+	cmake --build $(BLEND2D_BUILD) --config $(CMAKE_BUILD_TYPE) -j$(JOBS)
 
 # 3. Compile NIF and statically link libblend2d.a
 $(NIF_PATH): $(BLEND2D_LIB) $(SOURCES)
