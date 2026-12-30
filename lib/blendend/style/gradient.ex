@@ -36,6 +36,7 @@ defmodule Blendend.Style.Gradient do
 
   alias Blendend.Native
   alias Blendend.Error
+  alias Blendend.Style.Color
 
   @opaque t :: reference()
   @type extend_mode :: :pad | :repeat | :reflect
@@ -307,7 +308,7 @@ defmodule Blendend.Style.Gradient do
   """
   @spec linear_from_stops(
           {number(), number(), number(), number()},
-          [{float(), Blended.Style.Color.t()}],
+          [{float(), Color.t()}],
           keyword()
         ) :: t()
   def linear_from_stops({x0, y0, x1, y1}, stops, opts \\ []) do
@@ -332,7 +333,7 @@ defmodule Blendend.Style.Gradient do
   """
   @spec radial_from_stops(
           {number(), number(), number(), number(), number(), number()},
-          [{float(), Blended.Style.Color.t()}],
+          [{float(), Color.t()}],
           keyword()
         ) :: t()
   def radial_from_stops({cx0, cy0, r0, cx1, cy1, r1}, stops, opts \\ []) do
@@ -353,7 +354,7 @@ defmodule Blendend.Style.Gradient do
   """
   @spec conic_from_stops(
           {number(), number(), number()},
-          [{float(), Blended.Style.Color.t()}],
+          [{float(), Color.t()}],
           keyword()
         ) :: t()
   def conic_from_stops({cx, cy, angle}, stops, opts \\ []) do

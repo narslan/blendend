@@ -148,9 +148,6 @@ defmodule Blendend.Canvas do
 
       {:error, reason} ->
         raise Error.new(:canvas_save_qoi, reason)
-
-      other ->
-        raise Error.new(:canvas_save_qoi, other)
     end
   end
 

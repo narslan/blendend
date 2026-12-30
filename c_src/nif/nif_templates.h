@@ -27,7 +27,7 @@ template <typename T>
 static std::vector<T> parse_list(ErlNifEnv* env, ERL_NIF_TERM list);
 
 template <>
-std::vector<BLPoint> parse_list<BLPoint>(ErlNifEnv* env, ERL_NIF_TERM list)
+inline std::vector<BLPoint> parse_list<BLPoint>(ErlNifEnv* env, ERL_NIF_TERM list)
 {
 	std::vector<BLPoint> out;
 	unsigned int len;
@@ -51,7 +51,7 @@ std::vector<BLPoint> parse_list<BLPoint>(ErlNifEnv* env, ERL_NIF_TERM list)
 }
 
 template <>
-std::vector<BLRect> parse_list<BLRect>(ErlNifEnv* env, ERL_NIF_TERM list)
+inline std::vector<BLRect> parse_list<BLRect>(ErlNifEnv* env, ERL_NIF_TERM list)
 {
 	std::vector<BLRect> out;
 	unsigned int len;
@@ -76,7 +76,7 @@ std::vector<BLRect> parse_list<BLRect>(ErlNifEnv* env, ERL_NIF_TERM list)
 }
 
 template <>
-std::vector<BLBox> parse_list<BLBox>(ErlNifEnv* env, ERL_NIF_TERM list)
+inline std::vector<BLBox> parse_list<BLBox>(ErlNifEnv* env, ERL_NIF_TERM list)
 {
 	std::vector<BLBox> out;
 	unsigned int len;
@@ -157,17 +157,17 @@ ERL_NIF_TERM draw_shape_template(ErlNifEnv* env,
 	// ---- Case 1: array shapes ----
 	if constexpr(std::is_same_v<ShapeT, BLSpan<const BLPoint>>) {
 		auto points = parse_list<BLPoint>(env, argv[1]);
-		BLSpan<const BLPoint> view{points.data(), points.size()};
+		BLSpan<const BLPoint> view{._data = points.data(), ._size = points.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
 	else if constexpr(std::is_same_v<ShapeT, BLSpan<const BLRect>>) {
 		auto rects = parse_list<BLRect>(env, argv[1]);
-		BLSpan<const BLRect> view{rects.data(), rects.size()};
+		BLSpan<const BLRect> view{._data = rects.data(), ._size = rects.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
 	else if constexpr(std::is_same_v<ShapeT, BLSpan<const BLBox>>) {
 		auto boxes = parse_list<BLBox>(env, argv[1]);
-		BLSpan<const BLBox> view{boxes.data(), boxes.size()};
+		BLSpan<const BLBox> view{._data = boxes.data(), ._size = boxes.size()};
 		result = (canvas->ctx.*fn)(view);
 	}
 
@@ -271,7 +271,9 @@ ERL_NIF_TERM draw_shape_template(ErlNifEnv* env,
 //  - Keep constructor args types in sync with ShapeT's constructors.
 
 template <typename ResourceT, typename ShapeT, typename... Args>
-ERL_NIF_TERM nif_make_resource_from_args(ErlNifEnv* env, const ERL_NIF_TERM argv[], Args... args)
+ERL_NIF_TERM nif_make_resource_from_args(ErlNifEnv* env,
+                                         [[maybe_unused]] const ERL_NIF_TERM argv[],
+                                         Args... args)
 {
 	ResourceT* res = NifResource<ResourceT>::alloc();
 	if(!res)

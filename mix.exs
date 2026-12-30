@@ -2,7 +2,7 @@ defmodule Blendend.MixProject do
   use Mix.Project
 
   @github_url "https://github.com/narslan/blendend/releases/download"
-  @version "0.5.0-dev"
+  @version "0.5.0"
   def project do
     [
       app: :blendend,

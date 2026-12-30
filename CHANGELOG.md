@@ -1,3 +1,22 @@
+## [0.5.0]
+
+### Added
+
+- Stroke dashing support via :dash_array and :dash_offset options across all stroke drawing functions.
+- Blendend.Path.join_path/2 and join_path!/2 to append contours onto an open path.
+- Blendend.Path.fit_to/3 and fit_to!/3 with BLPathFitFlags.
+- Native rational quadratic curve rendering in Blendend.Path.conic_to/6 and conic_to!/6r.
+- Strict style option validation in shape, text, and glyph NIF templates (returning {:error, ...} when style options such as :dash_array are malformed).
+
+### Changed
+
+- Updated C++ NIF bindings and NifResource<T> aligned storage to support Blend2D's new 32-byte BLObject ABI (BLStrokeOptions, BLGlyphBuffer, BLCoverageSet, and BLPath).
+- Updated FontFace glyph coverage lookups for Font..
+- Updated Path.vertex_count/1 expectations for closed paths.
+
+### Fixed
+- Corrected Blendend.Text.Layout.measure/2 and passing arguments to Font.shape!/2 in correct order.
+
 ## [0.4.5]
 
 ### Added

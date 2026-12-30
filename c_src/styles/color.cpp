@@ -41,35 +41,35 @@ ERL_NIF_TERM color_components(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 
 	BLRgba32 c = color->value;
 	ERL_NIF_TERM tuple = enif_make_tuple4(env,
-	                                      enif_make_int(env, c.r()),
-	                                      enif_make_int(env, c.g()),
-	                                      enif_make_int(env, c.b()),
-	                                      enif_make_int(env, c.a()));
+	                                      enif_make_uint(env, c.r()),
+	                                      enif_make_uint(env, c.g()),
+	                                      enif_make_uint(env, c.b()),
+	                                      enif_make_uint(env, c.a()));
 
 	return make_result_ok(env, tuple);
 }
 
 ERL_NIF_TERM color_set_alpha(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-  if(argc != 2) {
-    return enif_make_badarg(env);
-  }
+	if(argc != 2) {
+		return enif_make_badarg(env);
+	}
 
-  auto src = NifResource<Color>::get(env, argv[0]);
-  if(src == nullptr) {
-    return make_result_error(env, "invalid_color_resource");
-  }
+	auto src = NifResource<Color>::get(env, argv[0]);
+	if(src == nullptr) {
+		return make_result_error(env, "invalid_color_resource");
+	}
 
-  int a;
-  if(!enif_get_int(env, argv[1], &a)) {
-    return make_result_error(env, "invalid_color_component");
-  }
+	int a;
+	if(!enif_get_int(env, argv[1], &a)) {
+		return make_result_error(env, "invalid_color_component");
+	}
 
-  a = std::clamp(a, 0, 255);
+	a = std::clamp(a, 0, 255);
 
-  BLRgba32 c = src->value;
-  auto out = NifResource<Color>::alloc();
-  out->value = BLRgba32(c.r(), c.g(), c.b(), a);
+	BLRgba32 c = src->value;
+	auto out = NifResource<Color>::alloc();
+	out->value = BLRgba32(c.r(), c.g(), c.b(), a);
 
-  return make_result_ok(env, NifResource<Color>::make(env, out));
+	return make_result_ok(env, NifResource<Color>::make(env, out));
 }

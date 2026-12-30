@@ -35,11 +35,10 @@ defmodule Blendend.Text.Layout do
   """
   @spec measure(Font.t(), String.t()) :: map()
   def measure(font, text) do
-    gb =
-      GlyphBuffer.new!(text)
-      |> Font.shape!(font)
+    gb = GlyphBuffer.new!(text)
+    shaped_gb = Font.shape!(font, gb)
 
-    Font.text_metrics!(font, gb)
+    Font.text_metrics!(font, shaped_gb)
   end
 
   @doc """

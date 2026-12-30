@@ -28,10 +28,13 @@ ERL_NIF_TERM font_create(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 	}
 
 	auto res = NifResource<Font>::alloc();
+	if(res == nullptr) {
+		return make_result_error(env, "font_create_alloc_failed");
+	}
 
-	BLResult result = res->value.create_from_face(face->value, size);
+	BLResult result = res->value.create_from_face(face->value, static_cast<float>(size));
 	if(result != BL_SUCCESS) {
-		res->destroy();
+		NifResource<Font>::release(res);
 		return make_result_error(env, "font_create_failed");
 	}
 
@@ -425,7 +428,7 @@ ERL_NIF_TERM font_get_glyph_outlines(ErlNifEnv* env, int argc, const ERL_NIF_TER
 	if(!enif_get_uint(env, argv[1], &glyph_u32)) {
 		return make_result_error(env, "font_get_glyph_outlines_invalid_glyph_id");
 	}
-	uint32_t glyph_id = static_cast<uint32_t>(glyph_u32);
+	auto glyph_id = static_cast<uint32_t>(glyph_u32);
 
 	// argv[2] : Matrix2D
 	auto matrix = NifResource<Matrix2D>::get(env, argv[2]);

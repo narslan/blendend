@@ -2,7 +2,6 @@
 #include "../canvas/canvas.h"
 #include "../nif/nif_resource.h"
 #include "../nif/nif_util.h"
-#include "../styles/styles.h"
 #include "blur.h"
 
 // image_read_from_data(Binary) -> {:ok, Image} | {:error, reason}

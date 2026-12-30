@@ -512,26 +512,26 @@ ERL_NIF_TERM canvas_set_fill_rule(ErlNifEnv* env, int argc, const ERL_NIF_TERM a
 // canvas_set_comp_op(Canvas, OpAtom) -> :ok | {:error, reason}
 ERL_NIF_TERM canvas_set_comp_op(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-  if(argc != 2) {
-    return enif_make_badarg(env);
-  }
+	if(argc != 2) {
+		return enif_make_badarg(env);
+	}
 
-  auto canvas = NifResource<Canvas>::get(env, argv[0]);
-  if(canvas == nullptr) {
-    return make_result_error(env, "canvas_set_comp_op_invalid_canvas");
-  }
+	auto canvas = NifResource<Canvas>::get(env, argv[0]);
+	if(canvas == nullptr) {
+		return make_result_error(env, "canvas_set_comp_op_invalid_canvas");
+	}
 
-  BLCompOp comp_op;
-  if(!parse_comp_op(env, argv[1], &comp_op)) {
-    return make_result_error(env, "canvas_set_comp_op_invalid_mode");
-  }
+	BLCompOp comp_op;
+	if(!parse_comp_op(env, argv[1], &comp_op)) {
+		return make_result_error(env, "canvas_set_comp_op_invalid_mode");
+	}
 
-  BLResult r = canvas->ctx.set_comp_op(comp_op);
-  if(r != BL_SUCCESS) {
-    return make_result_error(env, "canvas_set_comp_op_failed");
-  }
+	BLResult r = canvas->ctx.set_comp_op(comp_op);
+	if(r != BL_SUCCESS) {
+		return make_result_error(env, "canvas_set_comp_op_failed");
+	}
 
-  return enif_make_atom(env, "ok");
+	return enif_make_atom(env, "ok");
 }
 
 ERL_NIF_TERM canvas_to_png_base64(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
@@ -562,19 +562,21 @@ ERL_NIF_TERM canvas_to_png_base64(ErlNifEnv* env, int argc, const ERL_NIF_TERM a
 
 	const uint8_t* data = pngData.data();
 	size_t len = pngData.size();
-
-	for(size_t i = 0; i < len; i += 3) {
-		int val = (data[i] << 16) + ((i + 1 < len) ? (data[i + 1] << 8) : 0) +
-		          ((i + 2 < len) ? data[i + 2] : 0);
-		b64.push_back(b64_table[(val >> 18) & 0x3F]);
-		b64.push_back(b64_table[(val >> 12) & 0x3F]);
-		b64.push_back((i + 1 < len) ? b64_table[(val >> 6) & 0x3F] : '=');
-		b64.push_back((i + 2 < len) ? b64_table[val & 0x3F] : '=');
-	}
+	size_t out_len = (len + 2) / 3 * 4;
 
 	ERL_NIF_TERM bin;
-	unsigned char* buf = enif_make_new_binary(env, b64.size(), &bin);
-	std::memcpy(buf, b64.data(), b64.size());
+	unsigned char* buf = enif_make_new_binary(env, out_len, &bin);
+	size_t out = 0;
+
+	for(size_t i = 0; i < len; i += 3) {
+		unsigned int val = (static_cast<unsigned int>(data[i]) << 16) |
+		                   ((i + 1 < len) ? (static_cast<unsigned int>(data[i + 1]) << 8) : 0u) |
+		                   ((i + 2 < len) ? static_cast<unsigned int>(data[i + 2]) : 0u);
+		buf[out++] = static_cast<unsigned char>(b64_table[(val >> 18) & 0x3F]);
+		buf[out++] = static_cast<unsigned char>(b64_table[(val >> 12) & 0x3F]);
+		buf[out++] = static_cast<unsigned char>((i + 1 < len) ? b64_table[(val >> 6) & 0x3F] : '=');
+		buf[out++] = static_cast<unsigned char>((i + 2 < len) ? b64_table[val & 0x3F] : '=');
+	}
 
 	return make_result_ok(env, bin);
 }
@@ -649,40 +651,40 @@ ERL_NIF_TERM canvas_to_qoi(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 // canvas_get_global_alpha(Canvas) -> {:ok, float} | {:error, reason}
 ERL_NIF_TERM canvas_get_global_alpha(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-  if(argc != 1) {
-    return enif_make_badarg(env);
-  }
+	if(argc != 1) {
+		return enif_make_badarg(env);
+	}
 
-  auto canvas = NifResource<Canvas>::get(env, argv[0]);
-  if(canvas == nullptr) {
-    return make_result_error(env, "canvas_get_global_alpha_invalid_canvas");
-  }
+	auto canvas = NifResource<Canvas>::get(env, argv[0]);
+	if(canvas == nullptr) {
+		return make_result_error(env, "canvas_get_global_alpha_invalid_canvas");
+	}
 
-  double alpha = canvas->ctx.global_alpha();
-  return make_result_ok(env, enif_make_double(env, alpha));
+	double alpha = canvas->ctx.global_alpha();
+	return make_result_ok(env, enif_make_double(env, alpha));
 }
 
 // canvas_set_global_alpha(Canvas, AlphaFloat) -> :ok | {:error, reason}
 ERL_NIF_TERM canvas_set_global_alpha(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
-  if(argc != 2) {
-    return enif_make_badarg(env);
-  }
+	if(argc != 2) {
+		return enif_make_badarg(env);
+	}
 
-  auto canvas = NifResource<Canvas>::get(env, argv[0]);
-  if(canvas == nullptr) {
-    return make_result_error(env, "canvas_set_global_alpha_invalid_canvas");
-  }
+	auto canvas = NifResource<Canvas>::get(env, argv[0]);
+	if(canvas == nullptr) {
+		return make_result_error(env, "canvas_set_global_alpha_invalid_canvas");
+	}
 
-  double alpha;
-  if(!enif_get_double(env, argv[1], &alpha)) {
-    return make_result_error(env, "canvas_set_global_alpha_invalid_value");
-  }
+	double alpha;
+	if(!enif_get_double(env, argv[1], &alpha)) {
+		return make_result_error(env, "canvas_set_global_alpha_invalid_value");
+	}
 
-  BLResult r = canvas->ctx.set_global_alpha(alpha);
-  if(r != BL_SUCCESS) {
-    return make_result_error(env, "canvas_set_global_alpha_failed");
-  }
+	BLResult r = canvas->ctx.set_global_alpha(alpha);
+	if(r != BL_SUCCESS) {
+		return make_result_error(env, "canvas_set_global_alpha_failed");
+	}
 
-  return enif_make_atom(env, "ok");
+	return enif_make_atom(env, "ok");
 }

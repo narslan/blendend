@@ -137,11 +137,10 @@ ERL_NIF_TERM glyph_run_slice(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]
 	const uint8_t glyph_adv = src->run.glyph_advance;
 	const uint8_t placement_adv = src->run.placement_advance;
 
-	dst->run.glyph_data =
-	    static_cast<void*>(static_cast<uint8_t*>(src->run.glyph_data) + start * glyph_adv);
+	dst->run.glyph_data = static_cast<uint8_t*>(src->run.glyph_data) + size_t{start} * glyph_adv;
 
 	dst->run.placement_data =
-	    static_cast<void*>(static_cast<uint8_t*>(src->run.placement_data) + start * placement_adv);
+	    static_cast<uint8_t*>(src->run.placement_data) + size_t{start} * placement_adv;
 
 	dst->run.size = count;
 
