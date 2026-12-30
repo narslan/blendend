@@ -1,3 +1,14 @@
+## ## [0.5.1]
+
+Fixed
+
+- Updated Blendend.Path.vertex_at/2 and Blendend.Path.debug_dump/1 to iterate via BLPathIterator so vertex commands and conic weights are decoded from Blend2D's reverse-control path buffer.
+
+Removed
+
+- Removed Blendend.Path.flatten/2 and flatten!/2.
+- Removed unused Blendend.Path.segments/1 and Blendend.Path.sample/3 helpers.
+
 ## [0.5.0]
 
 ### Added

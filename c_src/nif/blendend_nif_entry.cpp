@@ -164,7 +164,6 @@ MAKE_TERM(path_hit_test)
 MAKE_TERM(path_clear)
 MAKE_TERM(path_equals)
 MAKE_TERM(path_fit_to)
-MAKE_TERM(path_flatten)
 
 MAKE_TERM(canvas_fill_path)
 MAKE_TERM(canvas_stroke_path)
@@ -348,7 +347,6 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(path_equals, 2, 0) \
 	X(path_fit_to, 2, 0) \
 	X(path_fit_to, 3, 0) \
-	X(path_flatten, 2, 0) \
 	/* Matrix */ \
 	X(matrix2d_new, 1, 0) \
 	X(matrix2d_identity, 0, 0) \

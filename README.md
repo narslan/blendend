@@ -192,17 +192,9 @@ GlyphRun.fill!(canvas, font, 60.0, 140.0, run, fill: color)
       <strong>Color blending</strong><br>
       <img src="docs/images/burn_grid.png" alt="Grid of gradients with burn blend" title="p5.js burn grid port rendered with blendend" />
     </td>  
-    <td width="50%">
-      <strong>Path flattening</strong><br>
-      <img src="docs/images/iex.png" alt="iex with noisy outlines" title="Path flattening on the letters of iEx" />
-    </td>
-  </tr>
-  <tr>
-      <td width="50%">
+   <td width="50%">
       <strong>Glyph Bounds</strong><br>
       <img src="docs/images/glyph_bounds.png" alt="Glyph bounds" title="Glyph bounds" />
-    </td>
-    <td width="50%">
     </td>
   </tr>
 </table>

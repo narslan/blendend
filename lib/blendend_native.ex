@@ -181,7 +181,6 @@ defmodule Blendend.Native do
   def path_fit_to(_p, _rect_tuple), do: :erlang.nif_error(:nif_not_loaded)
   def path_fit_to(_p, _rect_tuple, _flags), do: :erlang.nif_error(:nif_not_loaded)
 
-  def path_flatten(_path, _tolerance), do: :erlang.nif_error(:nif_not_loaded)
   # ------------------------
   # Matrix
   # ------------------------

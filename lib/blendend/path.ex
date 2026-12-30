@@ -14,7 +14,6 @@ defmodule Blendend.Path do
       `add_line/6`, `add_triangle/8`, `add_polyline/3`, or `add_polygon/3`
     * optionally inspect or deform it with `vertex_count/1`,
       `vertex_at/2`, and `set_vertex_at/5`
-    * derive straight segments or samples with `segments/1` and `sample/3`
     * compose shapes with `add_path/2`, `add_path/3`, `join_path/2`
     * shift or warp them in-place via `translate/3`, `translate/4`,
       `transform/2`, or `transform/3`
@@ -1115,7 +1114,7 @@ defmodule Blendend.Path do
   @doc """
   `set_vertex_at` lets you mutate an existing path,
 
-  `idx` is zero-based;
+  `idx` is zero-based; `cmd` controls how the vertex is interpreted.
 
   On success, returns `:ok`.
 
@@ -1127,7 +1126,7 @@ defmodule Blendend.Path do
     do: Native.path_set_vertex_at(path, idx, x, y)
 
   @doc """
-  Same as `set_vertex_at/4`, but returns the path .
+  Same as `set_vertex_at/5`, but returns the path .
 
   On success, returns `path`.
 
@@ -1220,30 +1219,6 @@ defmodule Blendend.Path do
   def equal?(path_a, path_b), do: Native.path_equals(path_a, path_b)
 
   @doc """
-  Returns a new path where all curves have been approximated
-  by `:line_to` segments.
-
-  The resulting path only contains `:move_to`, `:line_to`, and `:close`
-  commands. The `tolerance` argument controls the approximation accuracy
-  (default `0.25` user units).
-
-  On success returns `{:ok, new_path}`.
-  """
-  @spec flatten(t(), number()) :: {:ok, t()} | {:error, term()}
-
-  def flatten(path, tolerance) do
-    Native.path_flatten(path, tolerance * 1.0)
-  end
-
-  @spec flatten!(t(), number()) :: t()
-  def flatten!(path, tolerance \\ 0.25) do
-    case flatten(path, tolerance) do
-      {:ok, new_path} -> new_path
-      {:error, reason} -> raise Error.new(:path_flatten, reason)
-    end
-  end
-
-  @doc """
   Normalizes a path in-place by removing redundant vertices and simplifying its data.
 
   Wraps `BLPath.shrink/0`. Useful after stroking or bulk edits to compact the path buffer.
@@ -1305,87 +1280,6 @@ defmodule Blendend.Path do
   # ===========================================================================
   # Derived geometry helpers
   # ===========================================================================
-
-  @doc """
-  Returns a list of straight `{{x0, y0}, {x1, y1}}` segments for every contour.
-
-  Assumes the path only contains `:move_to`, `:line_to`, and `:close`
-  commands. Call `flatten!/1` first if your path has curves. When a `:close`
-  is seen, the last point is connected back to the contour start.
-
-  Raises `ArgumentError` if a curve command (`:quad_to`, `:cubic_to`, etc.)
-  is encountered or if the path is malformed (for example `:line_to` before
-  any `:move_to`).
-  """
-  @spec segments(t()) :: [segment()]
-  def segments(path) do
-    count = vertex_count!(path)
-
-    {segments, _last, _start} =
-      0..(count - 1)
-      |> Enum.map(&vertex_at!(path, &1))
-      |> Enum.reduce({[], nil, nil}, fn
-        {:move_to, x, y}, {acc, _last, _start} ->
-          {acc, {x * 1.0, y * 1.0}, {x * 1.0, y * 1.0}}
-
-        {:line_to, x, y}, {acc, {lx, ly}, start} ->
-          {[{{lx, ly}, {x * 1.0, y * 1.0}} | acc], {x * 1.0, y * 1.0}, start}
-
-        {:close, _, _}, {acc, last, start} when not is_nil(last) and not is_nil(start) ->
-          {[{last, start} | acc], nil, nil}
-
-        {cmd, _x, _y}, _acc ->
-          raise ArgumentError,
-                "Path.segments/1 expects only :move_to, :line_to, :close (got #{inspect(cmd)})"
-      end)
-
-    Enum.reverse(segments)
-  end
-
-  @doc """
-  Samples points along a list of straight segments.
-
-  Each returned item is `{{x, y}, {nx, ny}}` where `{nx, ny}` is the
-  unit-length **left-hand** normal for the directed segment `{p0 -> p1}`
-  (`{-dy/len, dx/len}`).
-
-  Options:
-
-    * `:include_ends?` (default: `true`) – include segment endpoints in sampling
-
-  `spacing` must be positive. Zero-length segments are skipped.
-  """
-  @spec sample([segment()], number(), Keyword.t()) :: [sampled_point()]
-  def sample(segments, spacing, opts \\ []) when spacing > 0 do
-    include_ends? = Keyword.get(opts, :include_ends?, true)
-
-    segments
-    |> Enum.flat_map(&sample_segment(&1, spacing, include_ends?))
-  end
-
-  defp sample_segment({{x0, y0}, {x1, y1}}, spacing, include_ends?) do
-    dx = x1 - x0
-    dy = y1 - y0
-    len = :math.sqrt(dx * dx + dy * dy)
-
-    if len == 0.0 do
-      []
-    else
-      steps = max(floor(len / spacing), 1)
-      start_i = if include_ends?, do: 0, else: 1
-      end_i = if include_ends?, do: steps, else: steps - 1
-      nx = -dy / len
-      ny = dx / len
-      step = if start_i <= end_i, do: 1, else: -1
-      range = Range.new(start_i, end_i, step)
-
-      for i <- range,
-          i >= 0 and i <= steps,
-          t = min(1.0, i / steps) do
-        {{x0 + dx * t, y0 + dy * t}, {nx, ny}}
-      end
-    end
-  end
 
   @doc """
   Dumps internal path representation for debugging.

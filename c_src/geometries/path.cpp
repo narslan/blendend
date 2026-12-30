@@ -426,116 +426,164 @@ ERL_NIF_TERM canvas_stroke_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM arg
 	}
 }
 
-ERL_NIF_TERM path_debug_dump(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
-{
-
-	if(argc != 1) {
-		return enif_make_badarg(env);
-	}
-
-	auto path = NifResource<Path>::get(env, argv[0]);
-	if(path == nullptr) {
-		return make_result_error(env, "path_debug_dump_invalid_resource");
-	}
-
-	BLPathView view = path->value.view();
-	enif_fprintf(stderr, "[path_debug_dump] path size = %u\n", view.vertex_count);
-
-	unsigned limit = view.vertex_count < 200 ? view.vertex_count : 200;
-	for(unsigned i = 0; i < limit; ++i) {
-		const uint8_t* cmd = view.control_data_rev;
-		const BLPoint& pt = view.vertex_data[i];
-		enif_fprintf(stderr, "  [%3u] cmd=%u x=%f y=%f\n", i, cmd, pt.x, pt.y);
-	}
-
-	return enif_make_atom(env, "ok");
-}
-
 ERL_NIF_TERM path_vertex_at(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
 	if(argc != 2)
 		return enif_make_badarg(env);
 
 	unsigned idx = 0;
-
 	auto path = NifResource<Path>::get(env, argv[0]);
-	if(path == nullptr) {
+	if(path == nullptr)
 		return make_result_error(env, "path_vertex_at_invalid_path");
-	}
 
-	if(!enif_get_uint(env, argv[1], &idx)) {
+	if(!enif_get_uint(env, argv[1], &idx))
 		return make_result_error(env, "path_vertex_at_invalid_index");
-	}
 
 	BLPathView view = path->value.view();
-
-	if(idx >= view.vertex_count) {
+	if(idx >= view.vertex_count)
 		return make_result_error(env, "path_vertex_at_invalid_index");
-	}
-	const uint8_t cmd = view.control_data_rev[idx];
-	const BLPoint& pt = view.vertex_data[idx];
 
-	ERL_NIF_TERM cmd_term;
-	ERL_NIF_TERM x_term;
-	ERL_NIF_TERM y_term;
+	BLPathIterator it(view);
+	size_t v_idx = 0;
+	const char* cmd_name = nullptr;
 
-	switch(cmd) {
-	case BL_PATH_CMD_MOVE:
-		cmd_term = enif_make_atom(env, "move_to");
-		x_term = enif_make_double(env, pt.x);
-		y_term = enif_make_double(env, pt.y);
-		break;
+	while(it.has_command()) {
+		BLPathCmd cmd = it.command();
+		size_t v_step = 0;
 
-	case BL_PATH_CMD_LINE: // line-to
-		cmd_term = enif_make_atom(env, "line_to");
-		x_term = enif_make_double(env, pt.x);
-		y_term = enif_make_double(env, pt.y);
-		break;
-
-	case BL_PATH_CMD_QUAD:
-		cmd_term = enif_make_atom(env, "quad_to");
-		x_term = enif_make_double(env, pt.x);
-		y_term = enif_make_double(env, pt.y);
-		break;
-
-	case BL_PATH_CMD_CONIC:
-		cmd_term = enif_make_atom(env, "conic_to");
-		x_term = enif_make_double(env, pt.x);
-		y_term = enif_make_double(env, pt.y);
-		break;
-
-	case BL_PATH_CMD_CUBIC:
-		cmd_term = enif_make_atom(env, "cubic_to");
-		x_term = enif_make_double(env, pt.x);
-		y_term = enif_make_double(env, pt.y);
-		break;
-
-	case BL_PATH_CMD_CLOSE: {
-
-		// For CLOSE, Blend2D doesn't guarantee a meaningful vertex.
-		// Easiest fix: reuse previous point (or 0,0 if this is the first).
-		double sx = 0.0;
-		double sy = 0.0;
-		if(idx > 0) {
-			const BLPoint& prev = view.vertex_data[idx - 1];
-			sx = prev.x;
-			sy = prev.y;
+		switch(cmd) {
+		case BL_PATH_CMD_MOVE:
+			v_step = 1;
+			cmd_name = "move_to";
+			it.advance<BL_PATH_CMD_MOVE>();
+			break;
+		case BL_PATH_CMD_LINE:
+			v_step = 1;
+			cmd_name = "line_to";
+			it.advance<BL_PATH_CMD_LINE>();
+			break;
+		case BL_PATH_CMD_QUAD:
+			v_step = 2;
+			cmd_name = "quad_to";
+			it.advance<BL_PATH_CMD_QUAD>();
+			break;
+		case BL_PATH_CMD_CONIC:
+			v_step = 2;
+			cmd_name = "conic_to";
+			it.advance<BL_PATH_CMD_CONIC>();
+			break;
+		case BL_PATH_CMD_CUBIC:
+			v_step = 3;
+			cmd_name = "cubic_to";
+			it.advance<BL_PATH_CMD_CUBIC>();
+			break;
+		case BL_PATH_CMD_CLOSE:
+			v_step = 0;
+			it.advance<BL_PATH_CMD_CLOSE>();
+			break;
+		default:
+			return make_result_error(env, "path_vertex_at_corrupt_command");
 		}
-		cmd_term = enif_make_atom(env, "close");
-		x_term = enif_make_double(env, sx);
-		y_term = enif_make_double(env, sy);
-		break;
+
+		if(idx >= v_idx && idx < v_idx + v_step) {
+			const BLPoint& pt = view.vertex_data[idx];
+			return make_result_ok(env,
+			                      enif_make_tuple3(env,
+			                                       enif_make_atom(env, cmd_name),
+			                                       enif_make_double(env, pt.x),
+			                                       enif_make_double(env, pt.y)));
+		}
+
+		v_idx += v_step;
 	}
 
-	default:
-		// unknown command -> still return *something* valid
-		cmd_term = enif_make_atom(env, "unknown");
-		x_term = enif_make_double(env, 0.0);
-		y_term = enif_make_double(env, 0.0);
-		break;
+	return make_result_error(env, "path_vertex_at_corrupt_command");
+}
+
+ERL_NIF_TERM path_debug_dump(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+{
+	if(argc != 1)
+		return enif_make_badarg(env);
+
+	auto path = NifResource<Path>::get(env, argv[0]);
+	if(path == nullptr)
+		return make_result_error(env, "path_debug_dump_invalid_resource");
+
+	BLPathView view = path->value.view();
+	enif_fprintf(stderr,
+	             "[path_debug_dump] vertex_count = %llu, control_data_size = %llu\n",
+	             static_cast<unsigned long long>(view.vertex_count),
+	             static_cast<unsigned long long>(view.control_data_size));
+
+	BLPathIterator it(view);
+	unsigned cmd_idx = 0;
+
+	while(it.has_command() && cmd_idx < 200) {
+		BLPathCmd cmd = it.command();
+
+		switch(cmd) {
+		case BL_PATH_CMD_MOVE:
+			enif_fprintf(
+			    stderr, "  [%3u] move_to  (%f, %f)\n", cmd_idx, it.vertex(0).x, it.vertex(0).y);
+			it.advance<BL_PATH_CMD_MOVE>();
+			break;
+
+		case BL_PATH_CMD_LINE:
+			enif_fprintf(
+			    stderr, "  [%3u] line_to  (%f, %f)\n", cmd_idx, it.vertex(0).x, it.vertex(0).y);
+			it.advance<BL_PATH_CMD_LINE>();
+			break;
+
+		case BL_PATH_CMD_QUAD:
+			enif_fprintf(stderr,
+			             "  [%3u] quad_to  (%f, %f) (%f, %f)\n",
+			             cmd_idx,
+			             it.vertex(0).x,
+			             it.vertex(0).y,
+			             it.vertex(1).x,
+			             it.vertex(1).y);
+			it.advance<BL_PATH_CMD_QUAD>();
+			break;
+
+		case BL_PATH_CMD_CONIC:
+			enif_fprintf(stderr,
+			             "  [%3u] conic_to (%f, %f) (%f, %f) w=%f\n",
+			             cmd_idx,
+			             it.vertex(0).x,
+			             it.vertex(0).y,
+			             it.vertex(1).x,
+			             it.vertex(1).y,
+			             it.weight());
+			it.advance<BL_PATH_CMD_CONIC>();
+			break;
+
+		case BL_PATH_CMD_CUBIC:
+			enif_fprintf(stderr,
+			             "  [%3u] cubic_to (%f, %f) (%f, %f) (%f, %f)\n",
+			             cmd_idx,
+			             it.vertex(0).x,
+			             it.vertex(0).y,
+			             it.vertex(1).x,
+			             it.vertex(1).y,
+			             it.vertex(2).x,
+			             it.vertex(2).y);
+			it.advance<BL_PATH_CMD_CUBIC>();
+			break;
+
+		case BL_PATH_CMD_CLOSE:
+			enif_fprintf(stderr, "  [%3u] close\n", cmd_idx);
+			it.advance<BL_PATH_CMD_CLOSE>();
+			break;
+
+		default:
+			enif_fprintf(stderr, "  [%3u] unknown cmd=%u\n", cmd_idx, static_cast<unsigned>(cmd));
+			return make_result_error(env, "path_debug_dump_unknown_cmd");
+		}
+
+		++cmd_idx;
 	}
 
-	return make_result_ok(env, enif_make_tuple3(env, cmd_term, x_term, y_term));
+	return enif_make_atom(env, "ok");
 }
 
 ERL_NIF_TERM path_move_to(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
@@ -1576,189 +1624,4 @@ ERL_NIF_TERM path_add_stroked_path(ErlNifEnv* env, int argc, const ERL_NIF_TERM 
 		return make_result_error(env, "add_stroked_path_failed");
 
 	return enif_make_atom(env, "ok");
-}
-
-// Path flatten
-static BL_INLINE BLPoint mix(const BLPoint& a, const BLPoint& b, double t) noexcept
-{
-	return BLPoint(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t);
-}
-
-static double quadFlatness(const BLPoint& p0, const BLPoint& p1, const BLPoint& p2) noexcept
-{
-	// distance of control point from line p0-p2
-	double ux = p2.x - p0.x;
-	double uy = p2.y - p0.y;
-	double vx = p1.x - p0.x;
-	double vy = p1.y - p0.y;
-
-	double area2 = std::abs(ux * vy - uy * vx);
-	double len = std::sqrt(ux * ux + uy * uy);
-	return len > 0.0 ? area2 / len : 0.0;
-}
-
-static double
-cubicFlatness(const BLPoint& p0, const BLPoint& p1, const BLPoint& p2, const BLPoint& p3) noexcept
-{
-	double ux = p3.x - p0.x;
-	double uy = p3.y - p0.y;
-	double len = std::sqrt(ux * ux + uy * uy);
-	if(len == 0.0)
-		return 0.0;
-
-	auto dist = [&](const BLPoint& p) {
-		double vx = p.x - p0.x;
-		double vy = p.y - p0.y;
-		double area2 = std::abs(ux * vy - uy * vx);
-		return area2 / len;
-	};
-
-	return std::max(dist(p1), dist(p2));
-}
-
-static void flattenQuadRecursive(
-    BLPath& dst, const BLPoint& p0, const BLPoint& p1, const BLPoint& p2, double tol)
-{
-	if(quadFlatness(p0, p1, p2) <= tol) {
-		dst.line_to(p2);
-		return;
-	}
-
-	BLPoint p01 = mix(p0, p1, 0.5);
-	BLPoint p12 = mix(p1, p2, 0.5);
-	BLPoint p012 = mix(p01, p12, 0.5);
-
-	flattenQuadRecursive(dst, p0, p01, p012, tol);
-	flattenQuadRecursive(dst, p012, p12, p2, tol);
-}
-
-static void flattenCubicRecursive(BLPath& dst,
-                                  const BLPoint& p0,
-                                  const BLPoint& p1,
-                                  const BLPoint& p2,
-                                  const BLPoint& p3,
-                                  double tol)
-{
-	if(cubicFlatness(p0, p1, p2, p3) <= tol) {
-		dst.line_to(p3);
-		return;
-	}
-
-	BLPoint p01 = mix(p0, p1, 0.5);
-	BLPoint p12 = mix(p1, p2, 0.5);
-	BLPoint p23 = mix(p2, p3, 0.5);
-
-	BLPoint p012 = mix(p01, p12, 0.5);
-	BLPoint p123 = mix(p12, p23, 0.5);
-	BLPoint p0123 = mix(p012, p123, 0.5);
-
-	flattenCubicRecursive(dst, p0, p01, p012, p0123, tol);
-	flattenCubicRecursive(dst, p0123, p123, p23, p3, tol);
-}
-
-static BLResult flattenPath(const BLPath& src, BLPath& dst, double tol)
-{
-	dst.clear();
-
-	size_t n = src.view().vertex_count;
-	const uint8_t* cmdData = src.view().control_data_rev;
-	const BLPoint* vtxData = src.vertex_data();
-
-	BLPoint lastOn(0.0, 0.0);
-	BLPoint subStart(0.0, 0.0);
-	bool hasSub = false;
-
-	for(size_t i = 0; i < n; ++i) {
-		uint8_t cmd = cmdData[i];
-		const BLPoint& v = vtxData[i];
-
-		switch(cmd) {
-		case BL_PATH_CMD_MOVE: {
-			dst.move_to(v);
-			lastOn = v;
-			subStart = v;
-			hasSub = true;
-			break;
-		}
-
-		case BL_PATH_CMD_LINE: {
-			dst.line_to(v);
-			lastOn = v;
-			break;
-		}
-
-		case BL_PATH_CMD_QUAD: {
-			if(i + 1 >= n || cmdData[i + 1] != BL_PATH_CMD_LINE)
-				return BL_ERROR_INVALID_STATE;
-
-			const BLPoint& p1 = vtxData[i]; // control
-			const BLPoint& p2 = vtxData[i + 1]; // end
-
-			flattenQuadRecursive(dst, lastOn, p1, p2, tol);
-			lastOn = p2;
-			i += 1;
-			break;
-		}
-
-		case BL_PATH_CMD_CUBIC: {
-			if(i + 2 >= n || cmdData[i + 1] != BL_PATH_CMD_CUBIC ||
-			   cmdData[i + 2] != BL_PATH_CMD_LINE)
-				return BL_ERROR_INVALID_STATE;
-
-			const BLPoint& p1 = vtxData[i];
-			const BLPoint& p2 = vtxData[i + 1];
-			const BLPoint& p3 = vtxData[i + 2];
-
-			flattenCubicRecursive(dst, lastOn, p1, p2, p3, tol);
-			lastOn = p3;
-			i += 2;
-			break;
-		}
-
-		case BL_PATH_CMD_CLOSE: {
-			if(hasSub) {
-				dst.close();
-				lastOn = subStart;
-			}
-			break;
-		}
-
-		default:
-			break;
-		}
-	}
-
-	return BL_SUCCESS;
-}
-
-ERL_NIF_TERM path_flatten(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
-{
-	if(argc != 2)
-		return make_result_error(env, "bad_arity");
-
-	auto srcPath = NifResource<Path>::get(env, argv[0]);
-	if(srcPath == nullptr) {
-		return make_result_error(env, "path_flatten_bad_src_path");
-	}
-
-	double tolerance = 0.25; // default
-	{
-		if(!enif_get_double(env, argv[1], &tolerance)) {
-			return make_result_error(env, "path_flatten_invalid_tolerance");
-		}
-	}
-
-	// allocate new Path resource
-	auto dstPath = NifResource<Path>::alloc();
-	if(!dstPath) {
-		return make_result_error(env, "dst_path_alloc_failed");
-	}
-
-	BLResult res = flattenPath(srcPath->value, dstPath->value, tolerance);
-	if(res != BL_SUCCESS) {
-		return make_result_error(env, "flatten_failed");
-	}
-
-	ERL_NIF_TERM term = enif_make_resource(env, dstPath);
-	return make_result_ok(env, term);
 }
