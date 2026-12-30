@@ -4,7 +4,7 @@ C_SRC := $(shell pwd)/c_src
 SOURCES := $(wildcard $(C_SRC)/*.cpp $(C_SRC)/*/*.cpp)
 
 BLEND2D_REPO := https://github.com/blend2d/blend2d.git
-BLEND2D_REV  := dev
+BLEND2D_REV  := master
 ASMJIT_REPO  := https://github.com/asmjit/asmjit.git
 ASMJIT_REV   := master
 

@@ -1,9 +1,15 @@
+## [0.5.3]
+
+Changed
+
+- Readme: C++20 is the compiler requirement for building is now.
+- Makefile: Pull the main branch of Blend2D instead of dev.
 
 ## [0.5.2]
 
 Fixed
 
-Fixed a double-free crash in Blendend.Text.Face.has_glyph?/2 (face_has_glyph) by caching the BLCoverageSet once per FontFace resource via std::call_once instead of destroying temporary get_cmap_coverage results on every lookup.
+- Fixed a double-free crash in Blendend.Text.Face.has_glyph?/2 (face_has_glyph) by caching the BLCoverageSet once per FontFace resource via std::call_once instead of destroying temporary get_cmap_coverage results on every lookup.
 
 ## [0.5.1]
 

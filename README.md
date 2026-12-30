@@ -1,7 +1,7 @@
 # blendend
 
 `blendend` brings [Blend2D](https://github.com/blend2d/blend2d)'s fast, high-quality 2D vector renderer to Elixir.
-It gives you crisp antialiased shapes, gradients, text, and blending through an Elixir API that calls Blend2D directly via NIFs.
+It gives you antialiased shapes, gradients, text, and blending through an Elixir API that calls Blend2D directly via NIFs.
 
 <p align="center">
   <img src="docs/images/logo.png" alt="blendend logo" width="200">
@@ -13,7 +13,7 @@ It gives you crisp antialiased shapes, gradients, text, and blending through an 
 - Text handling and layout: load fonts, measure text, and draw crisp glyphs.
 - Gradients, patterns, blur effects, and masks.
 - Expressive drawing DSL and macros for comfortable sketching.
-- Headless rendering for charts/reports (matplotlib AGG–style) and generative art (p5.js–style).
+- Headless rendering for charts/reports
 - Built for speed via Blend2D.
 
 ## Installation
@@ -23,7 +23,7 @@ Add blendend to your mix.exs dependencies:
 ```elixir
 def deps do
   [
-    {:blendend, "~> 0.4"}
+    {:blendend, "~> 0.5"}
   ]
 end
 ```
@@ -45,7 +45,7 @@ libraries are required. Precompiled NIF archives are downloaded automatically fo
 
 To build from source instead (or on another target),
 set BLENDEND_BUILD=1 before compiling.
-Source builds require cmake, git, and a C++17 compiler:
+Source builds require cmake, git, and a C++20 compiler:
 
 ```sh
 BLENDEND_BUILD=1 mix deps.compile blendend
