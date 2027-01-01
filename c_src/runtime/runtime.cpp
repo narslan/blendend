@@ -72,7 +72,7 @@ ERL_NIF_TERM make_binary_from_fixed_buf(ErlNifEnv* env, const char* buf, size_t 
 	return bin;
 }
 
-ERL_NIF_TERM blendend_runtime_build_info(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
+ERL_NIF_TERM runtime_build_info(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[])
 {
 	(void)argc;
 	(void)argv;
@@ -110,4 +110,81 @@ ERL_NIF_TERM blendend_runtime_build_info(ErlNifEnv* env, int argc, const ERL_NIF
 	    make_binary_from_fixed_buf(env, info.compiler_info, sizeof(info.compiler_info)));
 
 	return enif_make_tuple2(env, enif_make_atom(env, "ok"), map);
+}
+
+ERL_NIF_TERM runtime_resource_info(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
+  (void)argc;
+  (void)argv;
+
+  BLRuntimeResourceInfo info{};
+  BLResult res = BLRuntime::query_resource_info(&info);
+  if (res != BL_SUCCESS) {
+    return make_result_error(env, bl_result_as_string(res));
+  }
+
+  ERL_NIF_TERM map = enif_make_new_map(env);
+
+  auto put_u64 = [&](const char* key, size_t val) {
+    enif_make_map_put(
+      env,
+      map,
+      enif_make_atom(env, key),
+      enif_make_uint64(env, static_cast<ErlNifUInt64>(val)),
+      &map
+    );
+  };
+
+  put_u64("vm_used", info.vm_used);
+  put_u64("vm_reserved", info.vm_reserved);
+  put_u64("vm_overhead", info.vm_overhead);
+  put_u64("vm_block_count", info.vm_block_count);
+
+  put_u64("zm_used", info.zm_used);
+  put_u64("zm_reserved", info.zm_reserved);
+  put_u64("zm_overhead", info.zm_overhead);
+  put_u64("zm_block_count", info.zm_block_count);
+
+  put_u64("dynamic_pipeline_count", info.dynamic_pipeline_count);
+
+  return make_result_ok(env, map);
+}
+
+constexpr std::string_view cpu_arch_to_str(uint32_t arch) noexcept {
+  switch (arch) {
+    case BL_RUNTIME_CPU_ARCH_X86:  return "x86";
+    case BL_RUNTIME_CPU_ARCH_ARM:  return "arm";
+    case BL_RUNTIME_CPU_ARCH_MIPS: return "mips";
+    default:                       return "unknown";
+  }
+}
+
+
+ERL_NIF_TERM runtime_system_info(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[]) {
+  (void)argc;
+  (void)argv;
+
+  BLRuntimeSystemInfo info{};
+  BLResult res = BLRuntime::query_system_info(&info);
+  if (res != BL_SUCCESS) {
+    return make_result_error(env, bl_result_as_string(res));
+  }
+
+  ERL_NIF_TERM map = enif_make_new_map(env);
+
+  auto put = [&](const char* key, ERL_NIF_TERM val) {
+    enif_make_map_put(env, map, enif_make_atom(env, key), val, &map);
+  };
+
+  std::string_view arch = cpu_arch_to_str(info.cpu_arch);
+
+  put("cpu_arch", enif_make_atom_len(env, arch.data(), arch.size()));
+  put("cpu_features", decode_cpu_features(env, info.cpu_features, info.cpu_arch));
+  put("core_count", enif_make_uint(env, info.core_count));
+  put("thread_count", enif_make_uint(env, info.thread_count));
+  put("thread_stack_size", enif_make_uint(env, info.thread_stack_size));
+  put("allocation_granularity", enif_make_uint(env, info.allocation_granularity));
+  put("cpu_vendor", make_binary_from_fixed_buf(env, info.cpu_vendor, sizeof(info.cpu_vendor)));
+  put("cpu_brand", make_binary_from_fixed_buf(env, info.cpu_brand, sizeof(info.cpu_brand)));
+
+  return make_result_ok(env, map);
 }

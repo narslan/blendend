@@ -4,6 +4,14 @@
 - **`Blendend.Runtime` & `BLRuntime::query_build_info` NIF**: Added native C++20 bindings (`c_src/runtime/runtime.cpp`) and Elixir wrapper `Blendend.Runtime.build_info/0` (`%Blendend.Runtime.BuildInfo{}`) exposing Blend2D version numbers, build type (`:debug` | `:release`), baseline/supported SIMD CPU feature flags, max image size, max thread count, and compiler info.
 - **ExUnit Coverage**: Added `test/runtime_test.exs` verifying runtime build info querying and semantic version formatting.
 
+## [Unreleased]
+
+### Added
+- **Blend2D Resource & Memory Telemetry (`Blendend.Runtime.resource_info/0`)**: Added C++20 NIF bindings (`BLRuntime::query_resource_info`) and `%Blendend.Runtime.ResourceInfo{}` struct exposing virtual/zeroed memory usage (`vm_used`, `vm_reserved`, `vm_overhead`, `vm_block_count`, `zm_used`, `zm_reserved`, `zm_overhead`, `zm_block_count`) and JIT `dynamic_pipeline_count`, along with `to_metrics_map/1` for time-series ingestion.
+- **Host System Telemetry (`Blendend.Runtime.system_info/0`)**: Added C++20 NIF bindings (`BLRuntime::query_system_info`) and `%Blendend.Runtime.SystemInfo{}` struct exposing host CPU architecture, detected SIMD features, core/thread counts, stack size, allocation granularity, and CPU vendor/brand strings.
+- **ExUnit Coverage**: Extended `test/runtime_test.exs` to verify resource counters and host system metadata.
+
+
 ## [0.5.3]
 
 ### Changed

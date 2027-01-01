@@ -246,7 +246,9 @@ MAKE_DRAW_GLYPH(fill_glyph_run)
 MAKE_DRAW_GLYPH(stroke_glyph_run)
 
 // Runtime
-MAKE_TERM(blendend_runtime_build_info)
+MAKE_TERM(runtime_build_info)
+MAKE_TERM(runtime_system_info)
+MAKE_TERM(runtime_resource_info)
 
 // NIF Lists: name, arity, flags
 #define NIF_LIST(X) \
@@ -450,7 +452,9 @@ MAKE_TERM(blendend_runtime_build_info)
 	X(glyph_run_new, 1, 0) \
 	X(glyph_run_inspect, 1, 0) \
 	X(glyph_run_slice, 3, 0)\
-	X(blendend_runtime_build_info, 0, 0)
+	X(runtime_build_info, 0, 0)\
+	X(runtime_system_info, 0, 0)\
+	X(runtime_resource_info, 0, 0)
 
 #define MAKE_NIF(name, arity, flags) {#name, arity, name, flags},
 static ErlNifFunc nif_funcs[] = {NIF_LIST(MAKE_NIF)};
