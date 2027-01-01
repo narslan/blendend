@@ -1,23 +1,36 @@
+## [0.5.4]
+
+### Added
+- **`Blendend.Runtime` & `BLRuntime::query_build_info` NIF**: Added native C++20 bindings (`c_src/runtime/runtime.cpp`) and Elixir wrapper `Blendend.Runtime.build_info/0` (`%Blendend.Runtime.BuildInfo{}`) exposing Blend2D version numbers, build type (`:debug` | `:release`), baseline/supported SIMD CPU feature flags, max image size, max thread count, and compiler info.
+- **Render Telemetry Helper (`Blendend.Runtime.measure/2`)**: Added `Blendend.Runtime.measure/2` and `%Blendend.Runtime.Measurement{}` to capture monotonic execution duration (`duration_us`, `duration_ms/1`), wall-clock timestamp, before/after `ResourceInfo` snapshots, and signed memory/JIT pipeline deltas, along with `to_tsdb_point/2` for time-series ingestion.
+- **Blend2D Resource & Memory Telemetry (`Blendend.Runtime.resource_info/0`)**: Added C++20 NIF bindings (`BLRuntime::query_resource_info`) and `%Blendend.Runtime.ResourceInfo{}` struct exposing virtual/zeroed memory usage (`vm_used`, `vm_reserved`, `vm_overhead`, `vm_block_count`, `zm_used`, `zm_reserved`, `zm_overhead`, `zm_block_count`) and JIT `dynamic_pipeline_count`, along with `to_metrics_map/1` for time-series ingestion.
+
+- **Host System Telemetry (`Blendend.Runtime.system_info/0`)**: Added C++20 NIF bindings (`BLRuntime::query_system_info`) and `%Blendend.Runtime.SystemInfo{}` struct exposing host CPU architecture, detected SIMD features, core/thread counts, stack size, allocation granularity, and CPU vendor/brand strings.
+- **ExUnit Coverage**: Extended `test/runtime_test.exs` to verify resource counters and host system metadata.
+- **ExUnit Coverage**: Added tests in `test/runtime_test.exs` verifying `measure/2` delta calculations and TSDB point formatting.
+- **ExUnit Coverage**: Added `test/runtime_test.exs` verifying runtime build info querying .
+
+
 ## [0.5.3]
 
-Changed
+### Changed
 
 - Readme: C++20 is the compiler requirement for building is now.
 - Makefile: Pull the main branch of Blend2D instead of dev.
 
 ## [0.5.2]
 
-Fixed
+### Fixed
 
 - Fixed a double-free crash in Blendend.Text.Face.has_glyph?/2 (face_has_glyph) by caching the BLCoverageSet once per FontFace resource via std::call_once instead of destroying temporary get_cmap_coverage results on every lookup.
 
 ## [0.5.1]
 
-Fixed
+### Fixed
 
 - Updated Blendend.Path.vertex_at/2 and Blendend.Path.debug_dump/1 to iterate via BLPathIterator so vertex commands and conic weights are decoded from Blend2D's reverse-control path buffer.
 
-Removed
+### Removed
 
 - Removed Blendend.Path.flatten/2 and flatten!/2.
 - Removed unused Blendend.Path.segments/1 and Blendend.Path.sample/3 helpers.

@@ -7,6 +7,8 @@
 #include "../text/font.h"
 #include "../text/glyph_buffer.h"
 #include "../text/glyph_run.h"
+#include "../runtime/runtime.h"
+
 
 #include <cstring>
 
@@ -243,6 +245,11 @@ MAKE_DRAW_TEXT(stroke_utf8_text)
 MAKE_DRAW_GLYPH(fill_glyph_run)
 MAKE_DRAW_GLYPH(stroke_glyph_run)
 
+// Runtime
+MAKE_TERM(runtime_build_info)
+MAKE_TERM(runtime_system_info)
+MAKE_TERM(runtime_resource_info)
+
 // NIF Lists: name, arity, flags
 #define NIF_LIST(X) \
 	/* Canvas */ \
@@ -444,7 +451,10 @@ MAKE_DRAW_GLYPH(stroke_glyph_run)
 	X(stroke_glyph_run, 6, 0) \
 	X(glyph_run_new, 1, 0) \
 	X(glyph_run_inspect, 1, 0) \
-	X(glyph_run_slice, 3, 0)
+	X(glyph_run_slice, 3, 0)\
+	X(runtime_build_info, 0, 0)\
+	X(runtime_system_info, 0, 0)\
+	X(runtime_resource_info, 0, 0)
 
 #define MAKE_NIF(name, arity, flags) {#name, arity, name, flags},
 static ErlNifFunc nif_funcs[] = {NIF_LIST(MAKE_NIF)};
