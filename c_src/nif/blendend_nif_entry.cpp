@@ -1,6 +1,7 @@
 #include "../canvas/canvas.h"
 #include "../geometries/matrix2d.h"
 #include "../geometries/path.h"
+#include "../geometries/path_on_path.h"
 #include "../images/image.h"
 #include "../nif/nif_templates.h"
 #include "../styles/styles.h"
@@ -45,6 +46,8 @@ static int load(ErlNifEnv* env, void**, ERL_NIF_TERM)
 	if(NifResource<Image>::open(env, "Elixir.Blendend.Native", "ImageRes") < 0)
 		return -1;
 	if(NifResource<Path>::open(env, "Elixir.Blendend.Native", "Path") < 0)
+		return -1;
+	if(NifResource<PathOnPath>::open(env, "Elixir.Blendend.Native", "PathOnPath") < 0)
 		return -1;
 	if(NifResource<Matrix2D>::open(env, "Elixir.Blendend.Native", "Matrix2D") < 0)
 		return -1;
@@ -166,7 +169,13 @@ MAKE_TERM(path_hit_test)
 MAKE_TERM(path_clear)
 MAKE_TERM(path_equals)
 MAKE_TERM(path_fit_to)
-
+MAKE_TERM(path_on_path_new)
+MAKE_TERM(path_on_path_create)
+MAKE_TERM(path_on_path_reset)
+MAKE_TERM(path_on_path_empty)
+MAKE_TERM(path_on_path_spine)
+MAKE_TERM(path_on_path_apply)
+//canvas
 MAKE_TERM(canvas_fill_path)
 MAKE_TERM(canvas_stroke_path)
 
@@ -354,6 +363,12 @@ MAKE_TERM(runtime_resource_info)
 	X(path_equals, 2, 0) \
 	X(path_fit_to, 2, 0) \
 	X(path_fit_to, 3, 0) \
+	X(path_on_path_new, 0, 0) \
+	X(path_on_path_create, 3, 0) \
+	X(path_on_path_reset, 1, 0) \
+	X(path_on_path_empty, 1, 0) \
+	X(path_on_path_spine, 1, 0) \
+	X(path_on_path_apply, 5, 0) \
 	/* Matrix */ \
 	X(matrix2d_new, 1, 0) \
 	X(matrix2d_identity, 0, 0) \

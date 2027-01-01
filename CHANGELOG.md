@@ -1,3 +1,10 @@
+## [Unreleased]
+
+### Added
+- **2D Vector Path-on-Path Warping (`Blendend.PathOnPath`)**: Added C++20 NIF bindings (`c_src/geometries/path_on_path.cpp`) and Elixir module `Blendend.PathOnPath` wrapping Blend2D's `BLPathOnPath` engine (`new/0`, `new/2`, `new!/2`, `create/3`, `reset/1`, `empty?/1`, `spine/1`, `apply/4`, and `apply!/4`) with support for `:tolerance`, `:offset_parameter`, `:origin`, and `:flat_corners` / `:clip_source` flags.
+- **ExUnit Coverage**: Added `test/path_on_path_test.exs` verifying spine preparation, path warping, inspection, and reset behavior.
+
+
 ## [0.5.4]
 
 ### Added

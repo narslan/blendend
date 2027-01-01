@@ -181,6 +181,15 @@ defmodule Blendend.Native do
   def path_fit_to(_p, _rect_tuple), do: :erlang.nif_error(:nif_not_loaded)
   def path_fit_to(_p, _rect_tuple, _flags), do: :erlang.nif_error(:nif_not_loaded)
 
+  def path_on_path_new, do: :erlang.nif_error(:nif_not_loaded)
+  def path_on_path_create(_pop, _spine, _opts), do: :erlang.nif_error(:nif_not_loaded)
+  def path_on_path_reset(_pop), do: :erlang.nif_error(:nif_not_loaded)
+  def path_on_path_empty(_pop), do: :erlang.nif_error(:nif_not_loaded)
+  def path_on_path_spine(_pop), do: :erlang.nif_error(:nif_not_loaded)
+
+  def path_on_path_apply(_pop, _dst, _src, _origin, _flags),
+    do: :erlang.nif_error(:nif_not_loaded)
+
   # ------------------------
   # Matrix
   # ------------------------
