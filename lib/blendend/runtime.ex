@@ -69,8 +69,7 @@ defmodule Blendend.Runtime do
     def to_metrics_map(%__MODULE__{} = info), do: Map.from_struct(info)
   end
 
-
-    defmodule SystemInfo do
+  defmodule SystemInfo do
     @enforce_keys [
       :cpu_arch,
       :cpu_features,
@@ -93,6 +92,118 @@ defmodule Blendend.Runtime do
             cpu_vendor: String.t(),
             cpu_brand: String.t()
           }
+  end
+
+  defmodule Measurement do
+    @enforce_keys [
+      :label,
+      :timestamp_us,
+      :duration_us,
+      :before,
+      :after,
+      :deltas
+    ]
+    defstruct @enforce_keys
+
+    @type deltas :: %{
+            vm_used: integer(),
+            vm_reserved: integer(),
+            vm_overhead: integer(),
+            vm_block_count: integer(),
+            zm_used: integer(),
+            zm_reserved: integer(),
+            zm_overhead: integer(),
+            zm_block_count: integer(),
+            dynamic_pipeline_count: integer()
+          }
+
+    @type t :: %__MODULE__{
+            label: atom() | String.t() | nil,
+            timestamp_us: integer(),
+            duration_us: non_neg_integer(),
+            before: Blendend.Runtime.ResourceInfo.t(),
+            after: Blendend.Runtime.ResourceInfo.t(),
+            deltas: deltas()
+          }
+
+    @doc "Returns render duration in floating-point milliseconds."
+    @spec duration_ms(t()) :: float()
+    def duration_ms(%__MODULE__{duration_us: us}), do: Float.round(us / 1_000.0, 3)
+
+    @doc """
+    Formats the measurement as a flat point map with timestamp, tags, and numeric
+    fields ready for time-series database ingestion.
+    """
+    @spec to_tsdb_point(t(), map()) :: map()
+    def to_tsdb_point(%__MODULE__{} = m, extra_tags \\ %{}) do
+      %{
+        timestamp_us: m.timestamp_us,
+        tags: Map.merge(%{label: m.label}, extra_tags),
+        fields: %{
+          duration_us: m.duration_us,
+          vm_used: m.after.vm_used,
+          vm_reserved: m.after.vm_reserved,
+          zm_used: m.after.zm_used,
+          dynamic_pipeline_count: m.after.dynamic_pipeline_count,
+          vm_used_delta: m.deltas.vm_used,
+          vm_reserved_delta: m.deltas.vm_reserved,
+          zm_used_delta: m.deltas.zm_used,
+          dynamic_pipeline_delta: m.deltas.dynamic_pipeline_count
+        }
+      }
+    end
+  end
+
+  @doc """
+  Executes `fun` while measuring monotonic wall-clock duration and Blend2D
+  `ResourceInfo` before/after snapshots and deltas.
+
+  Returns `{result, %Blendend.Runtime.Measurement{}}`.
+
+  ## Options
+    * `:label` - Optional identifier (atom or string) for the render operation
+      (e.g. `:character_tianzige`, `:ancient_script`).
+  """
+  @spec measure((-> result), keyword()) :: {result, Measurement.t()} when result: var
+  def measure(fun, opts \\ []) when is_function(fun, 0) do
+    label = Keyword.get(opts, :label)
+    before_info = resource_info!()
+    timestamp_us = System.system_time(:microsecond)
+    start_mono = System.monotonic_time()
+
+    result = fun.()
+
+    duration_us =
+      System.monotonic_time()
+      |> Kernel.-(start_mono)
+      |> System.convert_time_unit(:native, :microsecond)
+
+    after_info = resource_info!()
+
+    measurement = %Measurement{
+      label: label,
+      timestamp_us: timestamp_us,
+      duration_us: max(duration_us, 0),
+      before: before_info,
+      after: after_info,
+      deltas: compute_deltas(before_info, after_info)
+    }
+
+    {result, measurement}
+  end
+
+  defp compute_deltas(%ResourceInfo{} = b, %ResourceInfo{} = a) do
+    %{
+      vm_used: a.vm_used - b.vm_used,
+      vm_reserved: a.vm_reserved - b.vm_reserved,
+      vm_overhead: a.vm_overhead - b.vm_overhead,
+      vm_block_count: a.vm_block_count - b.vm_block_count,
+      zm_used: a.zm_used - b.zm_used,
+      zm_reserved: a.zm_reserved - b.zm_reserved,
+      zm_overhead: a.zm_overhead - b.zm_overhead,
+      zm_block_count: a.zm_block_count - b.zm_block_count,
+      dynamic_pipeline_count: a.dynamic_pipeline_count - b.dynamic_pipeline_count
+    }
   end
 
   @doc """

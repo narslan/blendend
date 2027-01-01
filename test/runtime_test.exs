@@ -52,4 +52,36 @@ defmodule Blendend.RuntimeTest do
       assert is_binary(info.cpu_brand)
     end
   end
+
+  describe "measure/2" do
+    test "captures duration, before/after resource snapshots, and deltas" do
+      {render_res, %Blendend.Runtime.Measurement{} = m} =
+        Runtime.measure(
+          fn ->
+            {:ok, canvas} = Blendend.Canvas.new(128, 128)
+            :ok = Blendend.Canvas.clear(canvas, fill: Blendend.Style.Color.rgb!(20, 30, 40))
+            :rendered
+          end,
+          label: :test_clear
+        )
+
+      assert render_res == :rendered
+      assert m.label == :test_clear
+      assert is_integer(m.timestamp_us) and m.timestamp_us > 0
+      assert is_integer(m.duration_us) and m.duration_us >= 0
+      assert is_float(Blendend.Runtime.Measurement.duration_ms(m))
+
+      assert %Blendend.Runtime.ResourceInfo{} = m.before
+      assert %Blendend.Runtime.ResourceInfo{} = m.after
+      assert m.deltas.vm_used == m.after.vm_used - m.before.vm_used
+
+      assert m.deltas.dynamic_pipeline_count ==
+               m.after.dynamic_pipeline_count - m.before.dynamic_pipeline_count
+
+      point = Blendend.Runtime.Measurement.to_tsdb_point(m, %{glyph: "永"})
+      assert point.tags == %{label: :test_clear, glyph: "永"}
+      assert point.fields.duration_us == m.duration_us
+      assert Map.has_key?(point.fields, :vm_used_delta)
+    end
+  end
 end
