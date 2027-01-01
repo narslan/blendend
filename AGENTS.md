@@ -57,6 +57,9 @@ c_src
 │ ├── matrix2d.cpp
 │ ├── matrix2d.h
 │ ├── path.cpp
+│ ├── path.cpp
+│ ├── path_on_path.cpp
+│ ├── path_on_path.h
 │ └── path.h
 ├── images
 │ ├── blur.cpp
