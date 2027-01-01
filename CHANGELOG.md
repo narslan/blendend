@@ -1,4 +1,4 @@
-## [Unreleased]
+## [0.5.4]
 
 ### Added
 - **`Blendend.Runtime` & `BLRuntime::query_build_info` NIF**: Added native C++20 bindings (`c_src/runtime/runtime.cpp`) and Elixir wrapper `Blendend.Runtime.build_info/0` (`%Blendend.Runtime.BuildInfo{}`) exposing Blend2D version numbers, build type (`:debug` | `:release`), baseline/supported SIMD CPU feature flags, max image size, max thread count, and compiler info.
