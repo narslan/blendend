@@ -401,4 +401,6 @@ defmodule Blendend.Native do
 
   def glyph_run_inspect(_gb), do: :erlang.nif_error(:nif_not_loaded)
   def glyph_run_slice(_gb, _start, _count), do: :erlang.nif_error(:nif_not_loaded)
+
+  def blendend_runtime_build_info, do: :erlang.nif_error(:nif_not_loaded)
 end

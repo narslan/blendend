@@ -1,23 +1,29 @@
+## [Unreleased]
+
+### Added
+- **`Blendend.Runtime` & `BLRuntime::query_build_info` NIF**: Added native C++20 bindings (`c_src/runtime/runtime.cpp`) and Elixir wrapper `Blendend.Runtime.build_info/0` (`%Blendend.Runtime.BuildInfo{}`) exposing Blend2D version numbers, build type (`:debug` | `:release`), baseline/supported SIMD CPU feature flags, max image size, max thread count, and compiler info.
+- **ExUnit Coverage**: Added `test/runtime_test.exs` verifying runtime build info querying and semantic version formatting.
+
 ## [0.5.3]
 
-Changed
+### Changed
 
 - Readme: C++20 is the compiler requirement for building is now.
 - Makefile: Pull the main branch of Blend2D instead of dev.
 
 ## [0.5.2]
 
-Fixed
+### Fixed
 
 - Fixed a double-free crash in Blendend.Text.Face.has_glyph?/2 (face_has_glyph) by caching the BLCoverageSet once per FontFace resource via std::call_once instead of destroying temporary get_cmap_coverage results on every lookup.
 
 ## [0.5.1]
 
-Fixed
+### Fixed
 
 - Updated Blendend.Path.vertex_at/2 and Blendend.Path.debug_dump/1 to iterate via BLPathIterator so vertex commands and conic weights are decoded from Blend2D's reverse-control path buffer.
 
-Removed
+### Removed
 
 - Removed Blendend.Path.flatten/2 and flatten!/2.
 - Removed unused Blendend.Path.segments/1 and Blendend.Path.sample/3 helpers.

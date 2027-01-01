@@ -1005,7 +1005,7 @@ ERL_NIF_TERM path_add_polygon(ErlNifEnv* env, int argc, const ERL_NIF_TERM argv[
 		return make_result_error(env, "path_add_polygon_invalid_extras");
 	}
 
-	BLSpan<const BLPoint> path_span{points.data(), points.size()};
+	BLSpan<const BLPoint> path_span{._data=points.data(), ._size=points.size()};
 
 	BLResult rc = extras.matrix
 	                  ? path->value.add_polygon(path_span, extras.matrix->value, extras.dir)

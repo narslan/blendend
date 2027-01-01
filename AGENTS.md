@@ -3,6 +3,7 @@
 - Elixir source in `lib/` (canvas, path, text, style modules); tests in `test/` with helpers in `test/support/`.
 - Native NIF C++20 code lives in `c_src/`; builds to `priv/blendend.so`.
 - Assets/fonts in `priv/`; `_build/` and `deps/` are generated; `Makefile` drives the native build via `elixir_make`.
+- I want to also learn idiomatic ways of C++20.
 
 ## Build, Test, and Development Commands
 
@@ -43,3 +44,40 @@
 - Blend2D must be installed and linkable (`-lblend2d`); headers available to `g++`.
 - Keep flags/paths in `Makefile` so `elixir_make` stays reproducible.
 - If `blendend.so` fails to load, ensure `priv/` has a fresh build and your system can locate Blend2D libs.
+
+### Current c_src file layout
+
+▶ tree c_src
+c_src
+├── canvas
+│ ├── canvas.cpp
+│ ├── canvas.h
+│ └── effects.cpp
+├── geometries
+│ ├── matrix2d.cpp
+│ ├── matrix2d.h
+│ ├── path.cpp
+│ └── path.h
+├── images
+│ ├── blur.cpp
+│ ├── blur.h
+│ ├── image.cpp
+│ └── image.h
+├── nif
+│ ├── blendend_nif_entry.cpp
+│ ├── nif_resource.h
+│ ├── nif_templates.h
+│ └── nif_util.h
+├── styles
+│ ├── color.cpp
+│ ├── gradient.cpp
+│ ├── pattern.cpp
+│ └── styles.h
+└── text
+├── face.cpp
+├── font.cpp
+├── font.h
+├── glyph_buffer.cpp
+├── glyph_buffer.h
+├── glyph_run.cpp
+└── glyph_run.h
