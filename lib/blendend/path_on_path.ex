@@ -3,7 +3,13 @@ defmodule Blendend.PathOnPath do
   Lays source `Blendend.Path` geometry onto a target spine `Blendend.Path` using
   Blend2D's `BLPathOnPath`.
 
-  ## How Coordinate Mapping Works
+  Commonly used to bend text outlines, decorative strokes, or vector motifs along
+  curved paths.
+
+  ## Coordinate Mapping (`{x, y}` → `{s, n}`)
+
+  Before mapping onto the spine, `src` is shifted by `origin` (`{ox, oy}`),
+  giving shifted coordinates `{x', y'} = {x + ox, y + oy}`:
 
   1. Before mapping, `src` is translated by `origin` (`{x, y}`).
   2. Each resulting **X** coordinate is measured as distance along the spine by
@@ -12,7 +18,7 @@ defmodule Blendend.PathOnPath do
      spine's **left normal** (in Blend2D's Y-down canvas, negative Y shifts
      above/outside a left-to-right spine, and positive Y shifts below/inside).
 
-  ## Corner, Endpoint, and Multi-Figure Rules
+  ## Corner, Endpoint
 
   * **Corners**: By default, sharp vertices along the spine are joined by
     circular arcs centered at the vertex. Pass `flags: [:flat_corners]` to join
@@ -20,15 +26,23 @@ defmodule Blendend.PathOnPath do
   * **Endpoints**: By default, the spine extends infinitely along its start and
     end tangents. Pass `flags: [:clip_source]` to cut the source path at the
     start and end of the spine's arc length.
-  * **Multiple Spine Figures**: Separate subpaths (`move_to`) in the spine cut
-    the source path at their shared arc-length boundary, automatically closing
-    closed source contours at the cut.
 
   ## Example: Bending Text Outlines Along a Curve
 
-      {:ok, pop} = Blendend.PathOnPath.new(spine_path)
+      {:ok, spine} = Blendend.Path.new()
+      :ok = Blendend.Path.move_to(spine, 40.0, 200.0)
+      :ok = Blendend.Path.cubic_to(spine, 160.0, 60.0, 320.0, 60.0, 440.0, 200.0)
+
+      # Precompute spine spans
+      {:ok, pop} = Blendend.PathOnPath.new(spine)
+
+      # Warp `text_outlines` starting 12px along the spine and 4px above it
       {:ok, warped} = Blendend.Path.new()
-      {:ok, warped} = Blendend.PathOnPath.apply(warped, pop, text_outlines, origin: {12.0, 0.0})
+      {:ok, warped} =
+        Blendend.PathOnPath.apply(warped, pop, text_outlines,
+          origin: {12.0, 4.0},
+          flags: [:clip_source]
+        )
   """
 
   alias Blendend.{Native, Path}
