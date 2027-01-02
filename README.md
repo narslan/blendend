@@ -198,9 +198,11 @@ GlyphRun.fill!(canvas, font, 60.0, 140.0, run, fill: color)
     </td>
   </tr>
   <tr>
-    <td width="100%">
+    <td width="50%">
       <strong>Path on Path</strong><br>
       <img src="docs/images/path_on_path.png" alt="Path on Path Demo" title="Path on Path Module Demo" />
+    </td>
+      <td width="50%">
     </td>
   </tr>
 </table>
