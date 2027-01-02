@@ -26,6 +26,9 @@ defmodule Blendend.PathOnPath do
   * **Endpoints**: By default, the spine extends infinitely along its start and
     end tangents. Pass `flags: [:clip_source]` to cut the source path at the
     start and end of the spine's arc length.
+  * **Multiple Spine Figures**: Separate subpaths (`move_to`) in the spine cut
+    the source path at their shared arc-length boundary, automatically closing
+    closed source contours at the cut.
 
   ## Example: Bending Text Outlines Along a Curve
 
