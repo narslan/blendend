@@ -4,9 +4,9 @@ C_SRC := $(shell pwd)/c_src
 SOURCES := $(wildcard $(C_SRC)/*.cpp $(C_SRC)/*/*.cpp)
 
 BLEND2D_REPO := https://github.com/blend2d/blend2d.git
-BLEND2D_REV  := master
+BLEND2D_REV  := 67a7d22e6f13acb5b84de6356d34fde0299ae6d4
 ASMJIT_REPO  := https://github.com/asmjit/asmjit.git
-ASMJIT_REV   := master
+ASMJIT_REV   := 278dfe979a2facad7de271ff152af5868dd4d395
 
 # Allow local override during dev (e.g. BLEND2D_DIR=../blend2d mix compile)
 BUILD_DEPS_DIR := $(MIX_APP_PATH)/_blend2d_build
