@@ -8,7 +8,7 @@ defmodule Blendend.PathOnPath do
 
   ## Coordinate Mapping (`{x, y}` → `{s, n}`)
 
-  Before mapping onto the spine, `src` is shifted by `origin` (`{ox, oy}`),
+  Before mapping onto the spine, `src` is shifted by `:origin` (`{ox, oy}`),
   giving shifted coordinates `{x', y'} = {x + ox, y + oy}`:
 
   1. Before mapping, `src` is translated by `origin` (`{x, y}`).
@@ -51,20 +51,23 @@ defmodule Blendend.PathOnPath do
   @type flag :: :flat_corners | :clip_source
   @type create_opt :: {:tolerance, number()} | {:offset_parameter, number()}
 
-  @doc "Creates an empty `PathOnPath` layout with no spine."
+  @doc """
+  Creates an empty `PathOnPath` layout with no spine attached.
+
+  Use `create/3` later to bind a spine path before calling `apply/4`.
+  """
   @spec new() :: {:ok, t()} | {:error, term()}
   def new do
     Native.path_on_path_new()
   end
 
   @doc """
-  Creates a `PathOnPath` layout, retains `spine`, and precomputes its quadratic
-  spans for repeated `apply/4` calls.
+  Creates a `PathOnPath` layout from `spine` and precomputes its arc-length spans.
 
   ## Options
 
     * `:tolerance` (or `:simplify_tolerance`) - Positive finite tolerance
-      controlling local curve simplification and fitting.
+      controlling curve flattening and quadratic fitting accuracy.
     * `:offset_parameter` - Positive finite parameter controlling offset curve
       approximation.
   """
@@ -76,6 +79,9 @@ defmodule Blendend.PathOnPath do
     end
   end
 
+  @doc """
+  Same as `new/2`, raising `Blendend.Error` on failure.
+  """
   @spec new!(Path.t(), [create_opt()]) :: t()
   def new!(spine, opts \\ []) do
     case new(spine, opts) do
@@ -85,8 +91,10 @@ defmodule Blendend.PathOnPath do
   end
 
   @doc """
-  Replaces the spine on an existing `PathOnPath` layout and prepares its spans.
-  On failure, `pop` retains its previous spine and options.
+  Replaces the spine on an existing `PathOnPath` layout and recomputes its spans.
+
+  If `create/3` returns an error, `pop` keeps its previous spine and options intact.
+  See `new/2` for supported `:opts`.
   """
   @spec create(t(), Path.t(), [create_opt()]) :: {:ok, t()} | {:error, term()}
   def create(pop, spine, opts \\ []) do
@@ -103,7 +111,11 @@ defmodule Blendend.PathOnPath do
     end
   end
 
-  @doc "Returns `true` if `pop` has no spine."
+  @doc """
+  Returns `true` if `pop` has no spine assigned (or was cleared with `reset/1`).
+
+  Raises `Blendend.Error` if `pop` is invalid.
+  """
   @spec empty?(t()) :: boolean()
   def empty?(pop) do
     case Native.path_on_path_empty(pop) do
@@ -124,12 +136,12 @@ defmodule Blendend.PathOnPath do
 
   ## Options
 
-    * `:origin` - `{x, y}` offset applied to `src` before mapping (default `{0.0, 0.0}`).
-      `x` shifts the starting distance along the spine; `y` shifts perpendicular
-      to the spine along its left normal.
-    * `:flags` - List of layout flags (default `[]`):
-      * `:flat_corners` - Join sharp spine corners with straight lines instead of circular arcs.
-      * `:clip_source` - Clip `src` at the start and end of the spine instead of extending along end tangents.
+    * `:origin` - `{ox, oy}` translation applied to `src` before mapping
+      (default `{0.0, 0.0}`). `ox` shifts the starting arc length along the spine;
+      `oy` shifts perpendicular to the spine along its left normal.
+    * `:flags` - List of flags (default `[]`):
+      * `:flat_corners` - Join non-smooth corners with a straight line.
+      * `:clip_source` - Cut `src` at the start and end of the spine.
   """
   @spec apply(Path.t(), t(), Path.t(), keyword()) :: {:ok, Path.t()} | {:error, term()}
   def apply(dst, pop, src, opts \\ []) do
@@ -141,6 +153,9 @@ defmodule Blendend.PathOnPath do
     end
   end
 
+  @doc """
+  Same as `apply/4`, raising `Blendend.Error` on failure.
+  """
   @spec apply!(Path.t(), t(), Path.t(), keyword()) :: Path.t()
   def apply!(dst, pop, src, opts \\ []) do
     case __MODULE__.apply(dst, pop, src, opts) do
