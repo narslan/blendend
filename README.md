@@ -197,6 +197,12 @@ GlyphRun.fill!(canvas, font, 60.0, 140.0, run, fill: color)
       <img src="docs/images/glyph_bounds.png" alt="Glyph bounds" title="Glyph bounds" />
     </td>
   </tr>
+  <tr>
+    <td width="100%">
+      <strong>Path on Path</strong><br>
+      <img src="docs/images/path_on_path.png" alt="Path on Path Demo" title="Path on Path Module Demo" />
+    </td>
+  </tr>
 </table>
 
 ## Licenses
